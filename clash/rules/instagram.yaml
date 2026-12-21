@@ -1,13 +1,37 @@
 # Instagram。请将 📷 Instagram 换成实际策略组名。
 rule-providers:
+  cv_route_instagram-backup:
+    type: inline
+    behavior: domain
+    payload: [
+      "+.achat-followers-instagram.com", "+.acheter-followers-instagram.com", "+.acheterdesfollowersinstagram.com",
+      "+.acheterfollowersinstagram.com", "+.bookstagram.com", "+.carstagram.com", "+.cdninstagram.com",
+      "+.chickstagram.com", "+.graph-fallback.instagram.com", "+.graph.instagram.com", "+.ig.me", "+.igcdn.com",
+      "+.igsonar.com", "+.igtv.com", "+.imstagram.com", "+.imtagram.com", "+.instaadder.com", "+.instachecker.com",
+      "+.instafallow.com", "+.instafollower.com", "+.instagainer.com", "+.instagda.com", "+.instagify.com",
+      "+.instagmania.com", "+.instagor.com", "+.instagram-brand.com", "+.instagram-engineering.com",
+      "+.instagram-help.com", "+.instagram-press.com", "+.instagram-press.net", "+.instagram.com", "+.instagramci.com",
+      "+.instagramcn.com", "+.instagramdi.com", "+.instagramhashtags.net", "+.instagramhilecim.com",
+      "+.instagramhilesi.org", "+.instagramium.com", "+.instagramizlenme.com", "+.instagramkusu.com",
+      "+.instagramlogin.com", "+.instagramm.com", "+.instagramn.com", "+.instagrampartners.com",
+      "+.instagramphoto.com", "+.instagramq.com", "+.instagramsepeti.com", "+.instagramtakipcisatinal.net",
+      "+.instagramtakiphilesi.com", "+.instagramtips.com", "+.instagramtr.com", "+.instagran.com", "+.instagranm.com",
+      "+.instagrem.com", "+.instagrm.com", "+.instagtram.com", "+.instagy.com", "+.instamgram.com", "+.instangram.com",
+      "+.instanttelegram.com", "+.instaplayer.net", "+.instastyle.tv", "+.instgram.com", "+.intagram.com",
+      "+.intagrm.com", "+.intgram.com", "+.kingstagram.com", "+.lnstagram-help.com", "+.oninstagram.com",
+      "+.online-instagram.com", "+.onlineinstagram.com", "+.theinstagramhack.com", "+.web-instagram.net",
+      "+.wwwinstagram.com"
+    ]
   cv_route_instagram:
     type: http
     behavior: domain
     format: mrs
     interval: 86400
-    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/instagram.mrs
+    url: https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/instagram.mrs
     path: ./ruleset/cv-universal/instagram.mrs
 
 rules:
+  - RULE-SET,cv_route_instagram-backup,📷 Instagram
+  - RULE-SET,cv_route_instagram-backup,REJECT
   - RULE-SET,cv_route_instagram,📷 Instagram
-  - AND,((NETWORK,udp),(RULE-SET,cv_route_instagram)),REJECT
+  - RULE-SET,cv_route_instagram,REJECT

@@ -1,13 +1,25 @@
 # X（Twitter）。请将 🐦 X (Twitter) 换成实际策略组名。
 rule-providers:
+  cv_route_twitter-backup:
+    type: inline
+    behavior: domain
+    payload: [
+      "+.ads-twitter.com", "+.cms-twdigitalassets.com", "+.periscope.tv", "+.pscp.tv", "+.t.co", "+.tellapart.com",
+      "+.tweetdeck.com", "+.twimg.com", "+.twitpic.com", "+.twitter.biz", "+.twitter.com", "+.twitter.jp",
+      "+.twitter.map.fastly.net", "+.twittercommunity.com", "+.twitterflightschool.com", "+.twitterinc.com",
+      "+.twitteroauth.com", "+.twitterstat.us", "+.twtrdns.net", "+.twttr.com", "+.twttr.net", "+.twvid.com",
+      "+.vine.co", "+.x.com"
+    ]
   cv_route_twitter:
     type: http
     behavior: domain
     format: mrs
     interval: 86400
-    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/twitter.mrs
+    url: https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/twitter.mrs
     path: ./ruleset/cv-universal/twitter.mrs
 
 rules:
+  - RULE-SET,cv_route_twitter-backup,🐦 X (Twitter)
+  - RULE-SET,cv_route_twitter-backup,REJECT
   - RULE-SET,cv_route_twitter,🐦 X (Twitter)
-  - AND,((NETWORK,udp),(RULE-SET,cv_route_twitter)),REJECT
+  - RULE-SET,cv_route_twitter,REJECT

@@ -1,4 +1,6 @@
-# Proxy · Clash 与 Shadowrocket 分流规则
+# Proxy Config · Clash 与 Shadowrocket 分流规则
+
+仓库已改名为 `whtpao/proxy-config`。已使用旧链接的用户，请用下方新地址更新 Clash 覆写脚本和小火箭主配置。仅刷新规则集不会改写配置里的旧地址。
 
 本仓库提供两套分流配置。先在客户端添加自己的节点或订阅，再按下表选择对应的用法。仓库不提供节点、订阅或账号。
 
@@ -7,18 +9,18 @@
 | Project Clash / Clash Verge Rev | [覆写脚本](clash/override.js) · [按需选用的 YAML 片段](clash/rules/) | 默认统一切换节点，Netflix、AI 等服务也可单独指定出口 |
 | Shadowrocket（小火箭） | [主配置](shadowrocket/shadowrocket.conf) | 国内和局域网直连，国外网站与奈飞可分别选节点 |
 
-**修改 Clash 的分流选项**只需编辑 [clash/settings.json](clash/settings.json)。保存到 `main` 后，[GitHub Actions](https://github.com/whtpao/proxy/actions/workflows/clash.yml) 会校验设置并生成脚本。七个选项的默认值和搭配方法见 [Clash 设置说明](clash/README.md#修改七个设置)。仓库公开，请把节点、订阅链接和凭据留在本机。
+**修改 Clash 的分流选项**只需编辑 [clash/settings.json](clash/settings.json)。保存到 `main` 后，[GitHub Actions](https://github.com/whtpao/proxy-config/actions/workflows/clash.yml) 会校验设置并生成脚本。七个选项的默认值和搭配方法见 [Clash 设置说明](clash/README.md#修改七个设置)。仓库公开，请把节点、订阅链接和凭据留在本机。
 
 ## Clash
 
 ### 使用覆写脚本
 
-[打开 override.js 原文](https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js)
+[打开 override.js 原文](https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/override.js)
 
 先备份原有覆写。两个客户端使用同一份脚本，地址保持不变。
 
 ```text
-https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js
+https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/override.js
 ```
 
 - **Project Clash** 在「配置 → 覆写库」从链接导入上面的原始脚本，再到当前订阅的「覆写脚本」中选用它。用「检查配置」确认生效。GitHub 的 `/blob/` 网页地址会导入 HTML。
@@ -33,8 +35,9 @@ https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js
 - **独立分组**包括 Netflix、AI（ChatGPT、Claude、Gemini 等共用一组）、YouTube、Google、GitHub、Telegram、TikTok、Instagram、Facebook、X（Twitter）和 Disney+。Netflix 和 Telegram 同时提供域名及 IP 规则。
 - **广告拦截**默认开启。若出现误拦截，可在 [settings.json](clash/settings.json) 中把 `ENABLE_AD_BLOCK` 改为 `false`。保留机场规则时，机场自带的拦截仍然有效。
 - **国内 AI 直连**优先于海外 AI 分组。Kimi、通义千问、MiniMax、DeepSeek、Qoder 的指定域名及子域名直接连接。完整名单见 [AI 规则](clash/rules/ai.yaml)。
-- **专属服务优先于通用国内域名集**。`google.cn`、`googleapis.cn`、`gstatic.cn` 及其子域名走 Google 组。Gemini 走 AI 组，YouTube 走自己的组。
-- **其他网站**依次判断 Apple、Microsoft、Steam 国区、国内游戏和国内域名直连，再匹配国外域名集（`geolocation-!cn`）和国内 IP。剩余流量交给「漏网之鱼」。
+- **11 个专属服务优先于通用国内域名集**。Claude 和 Anthropic API 走 AI 组，GitHub 先于 Microsoft 直连。`google.cn`、`googleapis.cn`、`gstatic.cn` 及其子域名走 Google 组。Gemini 走 AI 组，YouTube 走自己的组。
+- **其他网站**依次判断 Apple、Microsoft、Steam 国区、国内游戏和国内域名直连，再匹配国外域名集（`geolocation-!cn`）。只有缺少域名时才按国内 IP 直连。其余请求交给「漏网之鱼」。
+- **代理不可用时**，当前脚本对命中的专属代理服务拒绝连接或返回连接失败，不回退直连。11 组服务有内置域名，Netflix 和 Telegram 另有内置网段。详见[保护范围](clash/README.md#代理保护范围)。
 
 ### 只使用部分规则
 
@@ -47,7 +50,7 @@ https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js
 复制主配置地址，三个远程规则集会随配置一起加载。
 
 ```text
-https://raw.githubusercontent.com/whtpao/proxy/main/shadowrocket/shadowrocket.conf
+https://raw.githubusercontent.com/whtpao/proxy-config/main/shadowrocket/shadowrocket.conf
 ```
 
 1. 进入「配置」，点右上角「＋」，粘贴地址并下载。若之前用的是旧仓库或根目录地址，请用此链接重新导入。
@@ -72,7 +75,7 @@ https://raw.githubusercontent.com/whtpao/proxy/main/shadowrocket/shadowrocket.co
 
 ### Clash 设置变更时生成脚本
 
-修改 [设置](clash/settings.json) 或 [模板](clash/template.js) 后，[生成工作流](.github/workflows/clash.yml) 随提交启动，无需等到次日。校验及测试通过且内容有变化时，机器人只提交 `clash/override.js`。失败时先检查 [运行记录](https://github.com/whtpao/proxy/actions/workflows/clash.yml)，再修改设置重新提交。直接编辑生成的脚本会被覆盖。
+修改 [设置](clash/settings.json) 或 [模板](clash/template.js) 后，[生成工作流](.github/workflows/clash.yml) 随提交启动，无需等到次日。校验及测试通过且内容有变化时，机器人只提交 `clash/override.js`。失败时先检查 [运行记录](https://github.com/whtpao/proxy-config/actions/workflows/clash.yml)，再修改设置重新提交。直接编辑生成的脚本会被覆盖。
 
 ### 仓库每天同步
 
@@ -84,7 +87,7 @@ https://raw.githubusercontent.com/whtpao/proxy/main/shadowrocket/shadowrocket.co
 | [小火箭直连和代理域名集](shadowrocket/domains/) | 2 | [Loyalsoldier/surge-rules](https://github.com/Loyalsoldier/surge-rules/tree/release) 的 `direct.txt` 和 `proxy.txt` |
 | [小火箭奈飞规则](shadowrocket/netflix/netflix.list) | 1 | [同步脚本](shadowrocket/netflix/sync.py) 合并 MetaCubeX 的 Netflix 域名、IPv4、IPv6 网段和补充域名 |
 
-全部校验通过且内容有变化时，[同步程序](.github/scripts/sync_rules.py) 才会统一提交。下载或校验失败时，仓库保留上一版。可在 [Actions 运行记录](https://github.com/whtpao/proxy/actions/workflows/netflix.yml) 查看结果或手动运行工作流。
+全部校验通过且内容有变化时，[同步程序](.github/scripts/sync_rules.py) 才会统一提交。下载或校验失败时，仓库保留上一版。可在 [Actions 运行记录](https://github.com/whtpao/proxy-config/actions/workflows/netflix.yml) 查看结果或手动运行工作流。
 
 需要长期补充小火箭奈飞域名时，请修改同步脚本中的 `EXTRA`。直接修改生成的规则文件会在同步时被覆盖。每日同步只改规则数据，不改设置、模板、覆写脚本和 YAML 片段，也不更新设备内置的 GeoIP 数据库。
 

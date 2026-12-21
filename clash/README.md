@@ -4,10 +4,10 @@
 
 ## 方式一 · 使用覆写脚本
 
-[打开 override.js 原文](https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js)
+[打开 override.js 原文](https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/override.js)
 
 ```text
-https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js
+https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/override.js
 ```
 
 - **Project Clash** 在「配置 → 覆写库」中从链接导入，再打开正在使用的配置，进入「覆写脚本」选用它，点击「检查配置」。编辑器首行应为 JavaScript 注释。若看到 `<!DOCTYPE html>`，请重新用上方原始链接导入。参见 [Mac 使用指南](https://clash.md/zh/guide/macos)。
@@ -18,7 +18,7 @@ https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js
 ## 修改七个设置
 
 1. 打开 [settings.json](settings.json)，在 GitHub 点铅笔编辑。只修改值，保留全部七个键。使用小写 `true`、`false`、`null` 和整数，不加引号、注释或末尾逗号。不要填写私人节点、密码或订阅链接。
-2. 提交到 `main`。查看 [Build Clash override 运行记录](https://github.com/whtpao/proxy/actions/workflows/clash.yml)。生成任务由提交触发，与每天 09:30 的规则同步分开运行。
+2. 提交到 `main`。查看 [Build Clash override 运行记录](https://github.com/whtpao/proxy-config/actions/workflows/clash.yml)。生成任务由提交触发，与每天 09:30 的规则同步分开运行。
 3. 成功后在 Project Clash 的覆写库更新链接脚本，或在 Clash Verge Rev 重新粘贴生成的原文。编辑过的本地副本如已脱离链接，请从原始链接重新导入。要停用整个脚本，在客户端取消选用或还原之前的扩展脚本。
 
 | 设置 | 默认值 | 作用 |
@@ -65,7 +65,7 @@ Netflix、AI、YouTube、Google、GitHub、Telegram、TikTok、Instagram、Faceb
 
 - 开启 `KEEP_SUBSCRIPTION_GROUPS` 后，订阅提供可用的自动测速或故障转移组时，也可以在主组或服务组中选用。脚本跳过会造成循环引用的候选。
 - 保留机场分组时，脚本按完整名称和常用别名复用服务组，忽略开头的图标、空格和大小写。原自动策略或筛选条件作为可选子组保留。订阅中其他自定义策略组继续沿用原设置。
-- 默认从主组和兜底组排除直连与放行策略。国内直连和广告拦截仍按规则处理。
+- 默认从主组、所有代理服务组、国外网站和兜底组排除直连与放行策略。国内直连和广告拦截仍按规则处理。
 - 客户端可能记住此前手选的节点。如需统一切换，请将这些组的选项切回主组一次。
 
 ### 当前匹配顺序
@@ -74,12 +74,19 @@ Clash 从上到下匹配，先命中的策略生效。同一个域名可以同�
 
 1. **Netflix** 优先。按域名匹配，只有目标 IP 时才匹配 Netflix 网段。
 2. **广告拦截**使用 `category-ads-all`。放过 `graph.instagram.com`、`graph-fallback.instagram.com` 及其子域名，继续匹配后续规则。
-3. **局域网和指定国内 AI 直连**。先检查本机、私有域名和私有 IP，再按下表中的域名后缀判断国内 AI。
+3. **局域网和指定国内 AI 直连**。先检查本机和私有域名，缺少域名时才检查私有 IP。随后按下表中的域名后缀判断国内 AI。
 4. **专属服务代理**依次匹配 AI、YouTube、Google、GitHub、Telegram、TikTok、Instagram、Facebook、X（Twitter）和 Disney+。即使同时命中国内域名集也优先走专属组。Telegram 只在没有域名时匹配 IP 网段。
 5. **其余直连**依次匹配 Apple、Microsoft、Steam 国区、国内游戏和中国大陆域名。
-6. **国外域名**交给「国外网站」，随后判断国内 IP 直连，最后交给「漏网之鱼」。
+6. **国外域名**交给「国外网站」，随后只对没有域名的请求判断国内 IP 直连，最后交给「漏网之鱼」。
 
-如重新开启保留机场规则，原订阅中第一个 `MATCH` 或 `FINAL` 之前的普通规则插在第 4 和第 5 步之间。Netflix 和专属服务还会先检查机场的广告和明确拒绝策略。
+如重新开启保留机场规则，原订阅中第一个 `MATCH` 或 `FINAL` 之前的普通规则插在第 4 和第 5 步之间。专属服务只提前处理订阅顶层中识别出的明确拒绝规则。启用机场规则可能改变其他网站的出口。
+
+### 代理保护范围
+
+- **识别服务**靠规则中的域名和网段。能否在国内连通、解析到哪个地区，都不能说明该服务在当地可用。例如 `claude.ai`、`claude.com`、`api.anthropic.com` 和 `claudeusercontent.com` 走 AI 组。国内 IP 本身不会让这些域名直连。
+- **远程规则暂时不可用**时，脚本和 YAML 仍有 11 组服务域名以及 Netflix 和 Telegram 的网段。内置规则与远程规则同时生效。快照来自[仓库中的 MRS](https://github.com/whtpao/proxy-config/tree/ebf5b85dd70309735e401e4017f24b07958c9f95/clash/mrs)，保留精确域名和后缀匹配，排除了下表的国内 AI 例外。每日同步只更新远程数据。上游删除或重新分配域名、网段时，内置记录仍生效，需同步维护模板和 YAML。
+- **没有可用节点**时，当前脚本的代理组使用拒绝策略或返回连接失败。节点不支持 UDP 时，命中专属代理的 UDP 请求会被拒绝。请保留子规则之后的拒绝规则，防止内核跳过子规则后继续匹配直连。
+- **仅对进入 Mihomo 规则模式的流量生效**。无法凭裸 IP 识别所有服务，缺少域名且未命中专属网段时，国内或私有 IP 仍可能直连。未收录的国内域名可能走代理。绕过客户端的流量、全局直连、用户另加的更高优先级规则不在保护范围内。
 
 ### 域名重叠时的出口
 
@@ -125,7 +132,7 @@ YAML 片段只提供规则，不会自动建立跟随关系。若要手动配置
 | [fallback.yaml](rules/fallback.yaml) | 未匹配流量及 UDP 保护 | 替换末尾的兜底规则 |
 
 - 将片段的 `rule-providers`、`sub-rules` 子项分别并入同名字段，每个只定义一次。把 `rules` 列表项插到表中对应位置。片段不能单独作为订阅导入。
-- 把片段中的策略组名换成已有的组名。手动合并时需自行检查兜底组是否包含直连选项。
+- 把片段中的策略组名换成已有的组名。手动合并时需自行从主组、服务组、国外网站、兜底组及其下级分组中排除直连和放行选项，并设置 `empty-fallback: REJECT`。
 
 ## 规则来源与更新
 

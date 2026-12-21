@@ -5,9 +5,9 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
-    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/geolocation-!cn.mrs
+    url: https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/geolocation-!cn.mrs
     path: ./ruleset/cv-universal/foreign.mrs
 
 rules:
   - RULE-SET,cv_route_foreign,🌐 国外网站
-  - AND,((NETWORK,udp),(RULE-SET,cv_route_foreign)),REJECT
+  - RULE-SET,cv_route_foreign,REJECT

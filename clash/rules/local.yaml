@@ -5,14 +5,14 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
-    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/private.mrs
+    url: https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/private.mrs
     path: ./ruleset/cv-universal/private-domain.mrs
   cv_route_private-ip:
     type: http
     behavior: ipcidr
     format: mrs
     interval: 86400
-    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geoip/private.mrs
+    url: https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geoip/private.mrs
     path: ./ruleset/cv-universal/private-ip.mrs
 
 rules:
@@ -20,4 +20,4 @@ rules:
   - DOMAIN-SUFFIX,local,DIRECT
   - DOMAIN-SUFFIX,lan,DIRECT
   - RULE-SET,cv_route_private-domain,DIRECT
-  - RULE-SET,cv_route_private-ip,DIRECT,no-resolve
+  - AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_private-ip,no-resolve)),DIRECT

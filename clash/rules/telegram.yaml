@@ -1,22 +1,43 @@
 # Telegram 域名及无域名时的 IPv4 和 IPv6 网段。请将 ✈️ Telegram 换成实际策略组名。
 rule-providers:
+  cv_route_telegram-backup:
+    type: inline
+    behavior: domain
+    payload: [
+      "+.cdn-telegram.org", "+.comments.app", "+.contest.com", "+.fragment.com", "+.graph.org", "+.quiz.directory",
+      "+.t.me", "+.tdesktop.com", "+.telega.one", "+.telegra.ph", "+.telegram-cdn.org", "+.telegram.dog",
+      "+.telegram.me", "+.telegram.org", "+.telegram.space", "+.telesco.pe", "+.tg.dev", "+.ton.org",
+      "+.toncenter.com", "+.tx.me", "+.usercontent.dev"
+    ]
   cv_route_telegram:
     type: http
     behavior: domain
     format: mrs
     interval: 86400
-    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/telegram.mrs
+    url: https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/telegram.mrs
     path: ./ruleset/cv-universal/telegram.mrs
+  cv_route_telegram-ip-backup:
+    type: inline
+    behavior: ipcidr
+    payload: [
+      "91.105.192.0/23", "91.108.4.0/22", "91.108.8.0/21", "91.108.16.0/21", "91.108.56.0/22", "95.161.64.0/20",
+      "149.154.160.0/20", "185.76.151.0/24", "2001:67c:4e8::/48", "2001:b28:f23c::/47", "2001:b28:f23f::/48",
+      "2a0a:f280::/32"
+    ]
   cv_route_telegram-ip:
     type: http
     behavior: ipcidr
     format: mrs
     interval: 86400
-    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geoip/telegram.mrs
+    url: https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geoip/telegram.mrs
     path: ./ruleset/cv-universal/telegram-ip.mrs
 
 rules:
+  - RULE-SET,cv_route_telegram-backup,✈️ Telegram
+  - RULE-SET,cv_route_telegram-backup,REJECT
   - RULE-SET,cv_route_telegram,✈️ Telegram
-  - AND,((NETWORK,udp),(RULE-SET,cv_route_telegram)),REJECT
+  - RULE-SET,cv_route_telegram,REJECT
+  - AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_telegram-ip-backup,no-resolve)),✈️ Telegram
+  - AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_telegram-ip-backup,no-resolve)),REJECT
   - AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_telegram-ip,no-resolve)),✈️ Telegram
-  - AND,((NETWORK,udp),(AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_telegram-ip,no-resolve)))),REJECT
+  - AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_telegram-ip,no-resolve)),REJECT

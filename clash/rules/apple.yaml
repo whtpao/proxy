@@ -5,7 +5,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
-    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/apple.mrs
+    url: https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/apple.mrs
     path: ./ruleset/cv-universal/apple.mrs
 
 rules:
