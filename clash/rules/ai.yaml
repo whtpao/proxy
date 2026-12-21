@@ -1,4 +1,4 @@
-# 海外 AI 服务，包括 ChatGPT、Claude 和 Gemini。放在 Google 前面。请将 🤖 AI 换成实际策略组名。
+# 国内 AI 先直连，其余 AI 规则放在 Google 前。请将 🤖 AI 换成实际策略组名。
 rule-providers:
   cv_route_ai:
     type: http
@@ -9,5 +9,17 @@ rule-providers:
     path: ./ruleset/cv-universal/ai.mrs
 
 rules:
+  - DOMAIN-SUFFIX,kimi.ai,DIRECT
+  - DOMAIN-SUFFIX,kimi.com,DIRECT
+  - DOMAIN-SUFFIX,moonshot.ai,DIRECT
+  - DOMAIN-SUFFIX,moonshot.cn,DIRECT
+  - DOMAIN-SUFFIX,qwen.ai,DIRECT
+  - DOMAIN-SUFFIX,qwen.com,DIRECT
+  - DOMAIN-SUFFIX,qwenlm.ai,DIRECT
+  - DOMAIN-SUFFIX,minimax.io,DIRECT
+  - DOMAIN-SUFFIX,minimaxi.com,DIRECT
+  - DOMAIN-SUFFIX,deepseek.com,DIRECT
+  - DOMAIN-SUFFIX,deepseek.cn,DIRECT
+  - DOMAIN-SUFFIX,qoder.com,DIRECT
   - RULE-SET,cv_route_ai,🤖 AI
   - AND,((NETWORK,udp),(RULE-SET,cv_route_ai)),REJECT

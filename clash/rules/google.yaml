@@ -1,4 +1,4 @@
-# Google 服务。放在 AI、YouTube 和国内域名直连之后。请将 🔎 Google 换成实际策略组名。
+# Google 服务。放在 AI 和 YouTube 之后、国内域名直连之前。请将 🔎 Google 换成实际策略组名。
 rule-providers:
   cv_route_google:
     type: http
@@ -9,5 +9,11 @@ rule-providers:
     path: ./ruleset/cv-universal/google.mrs
 
 rules:
+  - DOMAIN-SUFFIX,google.cn,🔎 Google
+  - AND,((NETWORK,udp),(DOMAIN-SUFFIX,google.cn)),REJECT
+  - DOMAIN-SUFFIX,googleapis.cn,🔎 Google
+  - AND,((NETWORK,udp),(DOMAIN-SUFFIX,googleapis.cn)),REJECT
+  - DOMAIN-SUFFIX,gstatic.cn,🔎 Google
+  - AND,((NETWORK,udp),(DOMAIN-SUFFIX,gstatic.cn)),REJECT
   - RULE-SET,cv_route_google,🔎 Google
   - AND,((NETWORK,udp),(RULE-SET,cv_route_google)),REJECT

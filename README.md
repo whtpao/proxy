@@ -24,7 +24,7 @@ https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js
 - **Project Clash** 在「配置 → 覆写库」从链接导入上面的原始脚本，再到当前订阅的「覆写脚本」中选用它。用「检查配置」确认生效。GitHub 的 `/blob/` 网页地址会导入 HTML。
 - **Clash Verge Rev** 打开上面的原文，复制完整代码。在「订阅」中编辑「全局扩展脚本」，或右键指定订阅选择「扩展脚本」。选一个位置粘贴并保存，重新加载订阅。
 
-切换到「规则」模式。日常只需在「🚀 节点选择」里切换节点。默认保留机场分组，识别到已有的「节点选择」「代理选择」或 `Proxy` 等主组时会沿用原名。
+切换到「规则」模式。日常只需在「🚀 节点选择」里切换节点。当前设置只从机场取节点和节点提供器，分流规则、可见策略组和兜底均由本仓库管理。
 
 **统一切换**时，Netflix、AI 等 11 个服务组以及「国外网站」「漏网之鱼」默认都跟随主组。国内直连和广告拦截规则保持不变。
 
@@ -32,7 +32,9 @@ https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js
 
 - **独立分组**包括 Netflix、AI（ChatGPT、Claude、Gemini 等共用一组）、YouTube、Google、GitHub、Telegram、TikTok、Instagram、Facebook、X（Twitter）和 Disney+。Netflix 和 Telegram 同时提供域名及 IP 规则。
 - **广告拦截**默认开启。若出现误拦截，可在 [settings.json](clash/settings.json) 中把 `ENABLE_AD_BLOCK` 改为 `false`。保留机场规则时，机场自带的拦截仍然有效。
-- **其他网站**依次匹配订阅规则、补充直连域名、国外域名集（`geolocation-!cn`）和国内 IP，剩余流量交给兜底组。
+- **国内 AI 直连**优先于海外 AI 分组。Kimi、通义千问、MiniMax、DeepSeek、Qoder 的指定域名及子域名直接连接。完整名单见 [AI 规则](clash/rules/ai.yaml)。
+- **专属服务优先于通用国内域名集**。`google.cn`、`googleapis.cn`、`gstatic.cn` 及其子域名走 Google 组。Gemini 走 AI 组，YouTube 走自己的组。
+- **其他网站**依次判断 Apple、Microsoft、Steam 国区、国内游戏和国内域名直连，再匹配国外域名集（`geolocation-!cn`）和国内 IP。剩余流量交给「漏网之鱼」。
 
 ### 只使用部分规则
 
@@ -56,10 +58,12 @@ https://raw.githubusercontent.com/whtpao/proxy/main/shadowrocket/shadowrocket.co
 
 ## 验证分流
 
-保持客户端处于规则模式，用同一台设备打开下面的页面。若结果和预期不同，先在连接记录中查看命中的规则和实际节点。Clash 原订阅中的明确规则可能改变测试网站的出口。
+保持客户端处于规则模式，用同一台设备打开下面的页面。若结果和预期不同，先在连接记录中查看命中的规则和实际节点。如自行开启保留机场规则，原订阅的明确规则可能改变测试网站的出口。
 
 | 测试页 | 查看内容 |
 | --- | --- |
+| `www.google.cn`、`fonts.googleapis.cn`、`fonts.gstatic.cn` | 在 Clash 连接记录中确认命中「🔎 Google」 |
+| `kimi.ai`、`qwen.ai`、`deepseek.com` | 在 Clash 连接记录中确认命中 `DIRECT` |
 | [Fast.com](https://fast.com/zh/cn/) | 测速后点「显示更多信息」，查看「客户端」地址，核对奈飞出口 |
 | [IPIP](https://www.ipip.net/) | 查看国内网站的公网 IP，核对直连出口 |
 | [IP.SB](https://ip.sb/) | 查看国外网站的公网 IP，核对代理出口 |

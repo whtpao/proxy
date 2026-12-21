@@ -13,7 +13,7 @@ https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js
 - **Project Clash** 在「配置 → 覆写库」中从链接导入，再打开正在使用的配置，进入「覆写脚本」选用它，点击「检查配置」。编辑器首行应为 JavaScript 注释。若看到 `<!DOCTYPE html>`，请重新用上方原始链接导入。参见 [Mac 使用指南](https://clash.md/zh/guide/macos)。
 - **Clash Verge Rev** 复制原文的全部代码。在「订阅」页选择「全局扩展脚本」，或右键一个机场选择「扩展脚本」。保存、重新加载订阅。参见 [扩展配置与脚本](https://www.clashverge.dev/guide/extend.html)。
 
-切到「规则」模式。默认沿用「节点选择」「代理选择」、`Proxy` 或 `Proxies`，缺少时创建「🚀 节点选择」。在连接详情中分别查看 `fast.com`、`gemini.google.com`、`www.youtube.com` 和 `github.com`，核对 Netflix、AI、YouTube 和 GitHub 的实际出口。
+切到「规则」模式。当前设置用机场节点创建「🚀 节点选择」和 13 个跟随组。开启保留机场分组后，才会尝试沿用已有的「节点选择」「代理选择」、`Proxy` 或 `Proxies`。在连接详情中分别查看 `fast.com`、`gemini.google.com`、`www.youtube.com` 和 `github.com`，核对 Netflix、AI、YouTube 和 GitHub 的实际出口。
 
 ## 修改七个设置
 
@@ -24,10 +24,10 @@ https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js
 | 设置 | 默认值 | 作用 |
 | --- | --- | --- |
 | `ENABLE_IPV6` | `null` | 保留订阅原有的 `ipv6` 和 `dns.ipv6`。设为 `true` 或 `false` 同时开启或关闭两项，保留 DNS 启用状态、TUN 及系统网络设置 |
-| `ENABLE_CUSTOM_RULES` | `true` | 补充局域网、Apple、Microsoft、Steam 国区、国内游戏和国内域名及 IP 直连。关闭后也取消服务分流对国内域名的排除，仍保留专属服务及国外域名规则 |
+| `ENABLE_CUSTOM_RULES` | `true` | 启用局域网、指定国内 AI、Apple、Microsoft、Steam 国区、国内游戏和国内域名及 IP 直连。关闭后仍保留专属服务、Google 域名和国外域名分流 |
 | `ENABLE_AD_BLOCK` | `true` | 启用本仓库的广告拦截，独立于机场自带的拦截 |
-| `KEEP_SUBSCRIPTION_RULES` | `true` | 保留订阅原兜底前的规则、子规则及其规则集。关闭后也会去掉机场的拒绝和广告规则，DNS 需要的集合除外 |
-| `KEEP_SUBSCRIPTION_GROUPS` | `true` | 复用订阅分组。关闭后按模板创建主组与 13 个跟随组，继续使用原节点和节点提供器 |
+| `KEEP_SUBSCRIPTION_RULES` | `false` | 保留订阅原兜底前的规则、子规则及其规则集。关闭后也会去掉机场的拒绝和广告规则，DNS 需要的集合除外 |
+| `KEEP_SUBSCRIPTION_GROUPS` | `false` | 复用订阅分组。关闭后按模板创建主组与 13 个跟随组，继续使用原节点和节点提供器 |
 | `FOLLOW_SUBSCRIPTION_MATCH` | `false` | 默认兜底跟随主组，排除直连和放行。开启后单独采用原 `MATCH` 或 `FINAL` 目标，即使关闭机场规则也会尝试沿用，可能直连 |
 | `DOMAIN_PACK_MIN` | `16` | 连续同策略的普通域名规则达到阈值时合并。可填 `0` 关闭，或填至少 `2` 的整数 |
 
@@ -35,10 +35,10 @@ https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js
 
 | 保留规则 | 保留分组 | 效果 |
 | --- | --- | --- |
-| `true` | `true` | 默认。专属服务优先，继续使用机场的其他规则和分组 |
+| `true` | `true` | 专属服务优先，继续使用机场的其他规则和分组 |
 | `false` | `true` | 使用仓库分流，保留机场的地区、测速等分组 |
 | `true` | `false` | 机场规则继续匹配，目标改为对应的新服务组。纯直连组转为直连，拦截组转为拒绝，无法识别的普通组转到主组 |
-| `false` | `false` | 统一使用仓库规则和分组。若也要忽略机场兜底，请保持 `FOLLOW_SUBSCRIPTION_MATCH` 为 `false` |
+| `false` | `false` | **当前设置**。统一使用仓库规则和分组。若也要忽略机场兜底，请保持 `FOLLOW_SUBSCRIPTION_MATCH` 为 `false` |
 
 关闭机场分组时，节点链、下载代理及 DNS 必须引用的原组会作为隐藏依赖保留。原配置中的节点、节点提供器和凭据继续由客户端管理。
 
@@ -63,31 +63,51 @@ Netflix、AI、YouTube、Google、GitHub、Telegram、TikTok、Instagram、Faceb
 | 在 Netflix 组选择新加坡节点 | Netflix 固定在新加坡，其他组保持原选择 |
 | 在 Netflix 组重新选择「节点选择」 | Netflix 立即跟随主组，以后也会一起切换 |
 
-- 订阅提供可用的自动测速或故障转移组时，也可以在主组或服务组中选用。脚本跳过会造成循环引用的候选。
-- 脚本按完整名称和常用别名复用服务组，忽略开头的图标、空格和大小写。原自动策略或筛选条件作为可选子组保留。订阅中其他自定义策略组继续沿用原设置。
+- 开启 `KEEP_SUBSCRIPTION_GROUPS` 后，订阅提供可用的自动测速或故障转移组时，也可以在主组或服务组中选用。脚本跳过会造成循环引用的候选。
+- 保留机场分组时，脚本按完整名称和常用别名复用服务组，忽略开头的图标、空格和大小写。原自动策略或筛选条件作为可选子组保留。订阅中其他自定义策略组继续沿用原设置。
 - 默认从主组和兜底组排除直连与放行策略。国内直连和广告拦截仍按规则处理。
 - 客户端可能记住此前手选的节点。如需统一切换，请将这些组的选项切回主组一次。
 
-### 默认设置下的匹配顺序
+### 当前匹配顺序
 
-1. 优先判断 Netflix。已有域名时按域名判断，只有目标 IP 时才匹配 IP 网段。
-2. 按 `category-ads-all` 拦截广告域名。为避免影响 Instagram，放过 `graph.instagram.com`、`graph-fallback.instagram.com` 及其子域名，继续匹配后续规则。
-3. 匹配下表从 AI 到 Disney+ 的专属服务。默认跳过同时命中国内域名集的请求，让它们继续按订阅和直连规则处理。Netflix 和这些服务会先检查订阅自带的广告策略与明确拒绝。Gemini、YouTube 优先于 Google，GitHub 优先于 Microsoft。Telegram 仅对没有域名的请求匹配 IP 网段。
-4. 依次处理订阅里第一个 `MATCH` 或 `FINAL` 之前的其他规则，再补充局域网、Apple、Microsoft、Steam 国区、国内游戏和国内域名直连。
-5. 命中 `geolocation-!cn` 的域名交给「国外网站」，接着判断国内 IP 直连。未匹配的流量交给兜底组，默认排除直连和放行策略，没有可用候选时拒绝连接。
+Clash 从上到下匹配，先命中的策略生效。同一个域名可以同时出现在服务规则集和国内域名集中。
+
+1. **Netflix** 优先。按域名匹配，只有目标 IP 时才匹配 Netflix 网段。
+2. **广告拦截**使用 `category-ads-all`。放过 `graph.instagram.com`、`graph-fallback.instagram.com` 及其子域名，继续匹配后续规则。
+3. **局域网和指定国内 AI 直连**。先检查本机、私有域名和私有 IP，再按下表中的域名后缀判断国内 AI。
+4. **专属服务代理**依次匹配 AI、YouTube、Google、GitHub、Telegram、TikTok、Instagram、Facebook、X（Twitter）和 Disney+。即使同时命中国内域名集也优先走专属组。Telegram 只在没有域名时匹配 IP 网段。
+5. **其余直连**依次匹配 Apple、Microsoft、Steam 国区、国内游戏和中国大陆域名。
+6. **国外域名**交给「国外网站」，随后判断国内 IP 直连，最后交给「漏网之鱼」。
+
+如重新开启保留机场规则，原订阅中第一个 `MATCH` 或 `FINAL` 之前的普通规则插在第 4 和第 5 步之间。Netflix 和专属服务还会先检查机场的广告和明确拒绝策略。
+
+### 域名重叠时的出口
+
+下表的固定域名规则同时匹配根域名和子域名。它们写在 [template.js](template.js) 的 `DIRECT_AI_DOMAINS` 和 `GOOGLE_CN_DOMAINS` 中，不随每日 MRS 数据同步改写。
+
+| 服务 | 固定域名 | 策略 |
+| --- | --- | --- |
+| Kimi / Moonshot | `kimi.ai`、`kimi.com`、`moonshot.ai`、`moonshot.cn` | DIRECT |
+| 通义千问 | `qwen.ai`、`qwen.com`、`qwenlm.ai` | DIRECT |
+| MiniMax | `minimax.io`、`minimaxi.com` | DIRECT |
+| DeepSeek | `deepseek.com`、`deepseek.cn` | DIRECT |
+| Qoder | `qoder.com` | DIRECT |
+| Google | `google.cn`、`googleapis.cn`、`gstatic.cn` | 🔎 Google |
+
+例如 `fonts.googleapis.cn` 走 Google，`api.moonshot.ai` 直连。Gemini 和 YouTube 先于 Google 匹配，GitHub 先于 Microsoft 直连。其他服务也遵循相同顺序，如当前 Disney+ 规则集包含的 `shanghaidisneyresort.com` 会走 Disney+ 组。可在客户端连接记录中按目标域名核对。
 
 ## 方式二 · 按需合并 YAML 片段
 
-YAML 片段只提供规则，不会自动建立跟随关系。若要手动配置统一切换，在各服务的 `select` 组中把主组名放在 `proxies` 首项，后面列出可单独选择的节点。主组不能反向引用这些服务组。按下表顺序合并需要的片段。保留订阅中的明确拒绝和广告例外在前。手动合并时，将 `cn.yaml` 的两条规则分开放置，确保国内域名优先于新服务组，国内 IP 位于国外域名之后。
+YAML 片段只提供规则，不会自动建立跟随关系。若要手动配置统一切换，在各服务的 `select` 组中把主组名放在 `proxies` 首项，后面列出可单独选择的节点。主组不能反向引用这些服务组。按下表顺序合并需要的片段。保留订阅中的明确拒绝和广告例外在前。手动合并时，将 `cn.yaml` 的两条规则分开放置，让专属服务先于国内域名，国外域名先于国内 IP。
 
 | 配置片段 | 用途 | 插入位置 |
 | --- | --- | --- |
 | [netflix.yaml](rules/netflix.yaml) | Netflix、Fast.com 和 Netflix IP | 通用代理规则之前 |
 | [ads.yaml](rules/ads.yaml) | 广告域名拦截，保留 Instagram Graph API | Netflix 之后 |
-| [cn.yaml](rules/cn.yaml) 第一条 | 国内域名直连 | 下列服务之前 |
-| [ai.yaml](rules/ai.yaml) | AI，含 ChatGPT、Claude、Gemini | Google 之前 |
+| [local.yaml](rules/local.yaml) | 本机、局域网、私有域名和 IP 直连 | 广告拦截之后 |
+| [ai.yaml](rules/ai.yaml) | 指定国内 AI 直连，其余命中 AI 组的服务走代理 | 局域网之后、Google 之前 |
 | [youtube.yaml](rules/youtube.yaml) | YouTube 和视频资源 | Google 之前 |
-| [google.yaml](rules/google.yaml) | Google 服务 | AI 和 YouTube 之后 |
+| [google.yaml](rules/google.yaml) | Google 服务，含上述三个 .cn 域名 | AI 和 YouTube 之后、国内域名之前 |
 | [github.yaml](rules/github.yaml) | GitHub | Microsoft 直连之前 |
 | [telegram.yaml](rules/telegram.yaml) | Telegram 域名、IPv4 和 IPv6 | 通用代理规则之前 |
 | [tiktok.yaml](rules/tiktok.yaml) | TikTok | 同上 |
@@ -95,12 +115,12 @@ YAML 片段只提供规则，不会自动建立跟随关系。若要手动配置
 | [facebook.yaml](rules/facebook.yaml) | Facebook | 同上 |
 | [twitter.yaml](rules/twitter.yaml) | X（Twitter） | 同上 |
 | [disney.yaml](rules/disney.yaml) | Disney+ 和迪士尼服务 | 同上 |
-| [local.yaml](rules/local.yaml) | 本机、局域网、私有域名和 IP 直连 | 其余订阅规则之后，国外域名之前 |
-| [apple.yaml](rules/apple.yaml) | Apple 直连 | 同上 |
+| [apple.yaml](rules/apple.yaml) | Apple 直连 | 专属服务和其余订阅规则之后 |
 | [microsoft.yaml](rules/microsoft.yaml) | Microsoft 直连 | 同上 |
 | [steam-cn.yaml](rules/steam-cn.yaml) | Steam 中国大陆服务直连 | 同上 |
 | [games-cn.yaml](rules/games-cn.yaml) | 中国大陆游戏服务直连 | 同上 |
-| [foreign.yaml](rules/foreign.yaml) | 国外域名集 | 国内 IP 直连之前 |
+| [cn.yaml](rules/cn.yaml) 第一条 | 国内域名直连 | 专属服务及上述直连规则之后 |
+| [foreign.yaml](rules/foreign.yaml) | 国外域名集 | 国内域名之后、国内 IP 直连之前 |
 | [cn.yaml](rules/cn.yaml) 第二条 | 国内 IP 直连 | 最终兜底之前 |
 | [fallback.yaml](rules/fallback.yaml) | 未匹配流量及 UDP 保护 | 替换末尾的兜底规则 |
 

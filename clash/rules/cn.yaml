@@ -1,4 +1,4 @@
-# 中国大陆域名及 IP 直连。
+# 专属服务之后再判断国内域名。国外域名规则放在下列域名和 IP 两条之间。
 rule-providers:
   cv_route_cn-domain:
     type: http

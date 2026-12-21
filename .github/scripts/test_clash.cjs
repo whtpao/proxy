@@ -53,6 +53,30 @@ for (const ads of bool) for (const custom of bool) for (const ipv6 of [true, fal
   assert.equal(Boolean(sets.sites), keepRules);
   assert.equal(Boolean(sets.cv_route_ads), ads);
   assert.equal(Boolean(sets["cv_route_cn-ip"]), custom);
+  const serviceIndex = out.rules.findIndex(r => r.endsWith(",cv_services"));
+  const serviceRules = out["sub-rules"].cv_services;
+  assert(serviceIndex >= 0 && !out.rules[serviceIndex].includes("cv_route_cn-domain"));
+  const pos = key => out.rules.indexOf("RULE-SET,cv_route_" + key + ",DIRECT");
+  for (const suffix of ["google.cn", "googleapis.cn", "gstatic.cn"]) {
+    const condition = "DOMAIN-SUFFIX," + suffix;
+    assert(out.rules[serviceIndex].includes(condition + ")"));
+    assert(serviceRules.includes(condition + ",🔎 Google"));
+  }
+  if (custom) {
+    const local = pos("private-domain");
+    const adIndex = out.rules.findIndex(r => r.includes("cv_route_ads"));
+    assert(local > 0 && (!ads || (adIndex > 0 && adIndex < local)));
+    for (const suffix of ["kimi.ai", "moonshot.ai", "qwen.ai", "qwenlm.ai", "minimax.io", "deepseek.com", "qoder.com"]) {
+      const i = out.rules.indexOf("DOMAIN-SUFFIX," + suffix + ",DIRECT");
+      assert(local < i && i < serviceIndex);
+    }
+    const foreign = out.rules.findIndex(r => r.startsWith("RULE-SET,cv_route_foreign,"));
+    assert(serviceIndex < pos("apple") && pos("apple") < pos("microsoft"));
+    assert(pos("microsoft") < pos("cn-domain") && pos("cn-domain") < foreign && foreign < pos("cn-ip"));
+  } else {
+    assert(!out.rules.includes("DOMAIN-SUFFIX,kimi.ai,DIRECT"));
+    assert(!sets["cv_route_private-domain"]);
+  }
   assert.equal(Boolean(out["sub-rules"].child), keepRules);
   assert.equal(out.rules.includes("SUB-RULE,(NETWORK,tcp),child"), keepRules);
   if (keepRules && !keepGroups) {
