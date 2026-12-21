@@ -147,6 +147,15 @@ const cleanName = name =>
     .replace(/^[^A-Za-z0-9\u4e00-\u9fff]+/, "")
     .replace(/\s+/g, "")
     .toLowerCase();
+// 明确的国内 AI 域名先直连，避免被广泛的海外 AI 集合接管。
+const DIRECT_AI_DOMAINS = [
+  "kimi.ai", "kimi.com", "moonshot.ai", "moonshot.cn",
+  "qwen.ai", "qwen.com", "qwenlm.ai", "minimax.io", "minimaxi.com",
+  "deepseek.com", "deepseek.cn", "qoder.com"
+];
+// 固定这些域名的策略，即使上游 Google 域名集变动也保留。
+const GOOGLE_CN_DOMAINS = ["google.cn", "googleapis.cn", "gstatic.cn"];
+
 // 具体服务排在综合服务之前。只匹配完整组名，避免把地区或单个节点当成服务组。
 const SERVICES = [
   { key: "ai", file: "category-ai-!cn", label: "🤖 AI", aliases: ["ai服务", "人工智能"] },
@@ -565,6 +574,13 @@ function makeRules(src, guarded, mayPass, target, downloadProxy, netflix, servic
     rules.push("AND,((RULE-SET," + ads + "),(NOT,((DOMAIN-SUFFIX,graph.instagram.com))),(NOT,((DOMAIN-SUFFIX,graph-fallback.instagram.com)))),REJECT");
   }
 
+  if (ENABLE_CUSTOM_RULES) {
+    rules.push("DOMAIN,localhost,DIRECT", "DOMAIN-SUFFIX,local,DIRECT", "DOMAIN-SUFFIX,lan,DIRECT");
+    rules.push("RULE-SET," + remoteSet("private-domain", "private", false) + ",DIRECT");
+    rules.push("RULE-SET," + remoteSet("private-ip", "private", true) + ",DIRECT,no-resolve");
+    for (const domain of DIRECT_AI_DOMAINS) rules.push("DOMAIN-SUFFIX," + domain + ",DIRECT");
+  }
+
   // 只有命中服务集才提前检查订阅的拒绝和广告策略。其他请求仍按原订阅顺序匹配。
   const conditions = [], serviceRules = [];
   function route(condition, policy) {
@@ -573,6 +589,9 @@ function makeRules(src, guarded, mayPass, target, downloadProxy, netflix, servic
     if (guarded.has(policy)) serviceRules.push(udpGuard(condition));
   }
   for (const { key, file } of SERVICES) {
+    if (key === "google") {
+      for (const domain of GOOGLE_CN_DOMAINS) route("DOMAIN-SUFFIX," + domain, routes.google);
+    }
     route("RULE-SET," + remoteSet(key, file || key, false), routes[key]);
     if (key === "telegram") {
       const ip = remoteSet("telegram-ip", "telegram", true);
@@ -581,27 +600,14 @@ function makeRules(src, guarded, mayPass, target, downloadProxy, netflix, servic
   }
   const serviceTable = freeName("cv_services", subNames);
   subs[serviceTable] = subscriptionAds.concat(serviceRules);
-  let scope = anyOf(conditions);
-  if (ENABLE_CUSTOM_RULES) {
-    const cn = remoteSet("cn-domain", "cn", false);
-    scope = "(AND,(" + scope + ",(NOT,((RULE-SET," + cn + ")))))";
-  }
-  rules.push("SUB-RULE," + scope + "," + serviceTable);
+  // 专属服务可以同时属于 cn 域名集，先按服务分流，再判断通用地域。
+  rules.push("SUB-RULE," + anyOf(conditions) + "," + serviceTable);
   append(priority.ordinary, rules);
   if (ENABLE_CUSTOM_RULES) {
-    rules.push("DOMAIN,localhost,DIRECT", "DOMAIN-SUFFIX,local,DIRECT", "DOMAIN-SUFFIX,lan,DIRECT");
-    for (const key of [
-      "private-domain",
-      "private-ip",
-      "apple",
-      "microsoft",
-      "steam@cn",
-      "category-games@cn",
-      "cn-domain"
-    ]) {
-      const name = remoteSet(key, key.replace(/-(domain|ip)$/, ""), key.endsWith("-ip"));
-      rules.push("RULE-SET," + name + ",DIRECT" + (key === "private-ip" ? ",no-resolve" : ""));
+    for (const key of ["apple", "microsoft", "steam@cn", "category-games@cn"]) {
+      rules.push("RULE-SET," + remoteSet(key, key, false) + ",DIRECT");
     }
+    rules.push("RULE-SET," + remoteSet("cn-domain", "cn", false) + ",DIRECT");
   }
   // 明确的国外域名优先于按解析 IP 判断所在地。
   const foreign = remoteSet("foreign", "geolocation-!cn", false);
