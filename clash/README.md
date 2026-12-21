@@ -1,14 +1,57 @@
 # Clash 分流规则
 
-适用于使用 Mihomo 内核的 Clash Verge Rev。先导入自己的订阅，再选择一种方式使用规则。推荐使用覆写脚本自动创建和复用分组。只需要部分规则时，可自行合并 YAML 片段。
+先导入自己的机场订阅。使用生成的脚本可以统一管理分组，只需要部分规则时可手动合并 YAML 片段。两种方式选一种，避免叠加同类覆写。
 
 ## 方式一 · 使用覆写脚本
 
-1. 打开 [override.js](https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js)，将完整内容粘贴到 Clash Verge Rev 的 JavaScript 覆写编辑器，保存并启用。
-2. 重新加载订阅，切到「规则」模式。在「代理」页的第一个策略组里选择日常节点。脚本优先沿用已有的「节点选择」「代理选择」、`Proxy` 或 `Proxies`，没有时创建「🚀 节点选择」。
-3. 在连接详情里检查命中的策略组。可分别用 `fast.com`、`gemini.google.com`、`www.youtube.com` 和 `github.com` 验证 Netflix、AI、YouTube 和 GitHub。
+[打开 override.js 原文](https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js)
 
-脚本保留订阅中的节点、节点提供器、DNS、IPv6 和 TUN 设置。只需在本机维护接入信息。如果已有负责相同分流的私人覆写，请保留原脚本备份，避免叠加执行。此版本不会创建前置代理或额外出口。
+```text
+https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js
+```
+
+- **Project Clash** 在「配置 → 覆写库」中从链接导入，再打开正在使用的配置，进入「覆写脚本」选用它，点击「检查配置」。编辑器首行应为 JavaScript 注释。若看到 `<!DOCTYPE html>`，请重新用上方原始链接导入。参见 [Mac 使用指南](https://clash.md/zh/guide/macos)。
+- **Clash Verge Rev** 复制原文的全部代码。在「订阅」页选择「全局扩展脚本」，或右键一个机场选择「扩展脚本」。保存、重新加载订阅。参见 [扩展配置与脚本](https://www.clashverge.dev/guide/extend.html)。
+
+切到「规则」模式。默认沿用「节点选择」「代理选择」、`Proxy` 或 `Proxies`，缺少时创建「🚀 节点选择」。在连接详情中分别查看 `fast.com`、`gemini.google.com`、`www.youtube.com` 和 `github.com`，核对 Netflix、AI、YouTube 和 GitHub 的实际出口。
+
+## 修改七个设置
+
+1. 打开 [settings.json](settings.json)，在 GitHub 点铅笔编辑。只修改值，保留全部七个键。使用小写 `true`、`false`、`null` 和整数，不加引号、注释或末尾逗号。不要填写私人节点、密码或订阅链接。
+2. 提交到 `main`。查看 [Build Clash override 运行记录](https://github.com/whtpao/proxy/actions/workflows/clash.yml)。生成任务由提交触发，与每天 09:30 的规则同步分开运行。
+3. 成功后在 Project Clash 的覆写库更新链接脚本，或在 Clash Verge Rev 重新粘贴生成的原文。编辑过的本地副本如已脱离链接，请从原始链接重新导入。要停用整个脚本，在客户端取消选用或还原之前的扩展脚本。
+
+| 设置 | 默认值 | 作用 |
+| --- | --- | --- |
+| `ENABLE_IPV6` | `null` | 保留订阅原有的 `ipv6` 和 `dns.ipv6`。设为 `true` 或 `false` 同时开启或关闭两项，保留 DNS 启用状态、TUN 及系统网络设置 |
+| `ENABLE_CUSTOM_RULES` | `true` | 补充局域网、Apple、Microsoft、Steam 国区、国内游戏和国内域名及 IP 直连。关闭后也取消服务分流对国内域名的排除，仍保留专属服务及国外域名规则 |
+| `ENABLE_AD_BLOCK` | `true` | 启用本仓库的广告拦截，独立于机场自带的拦截 |
+| `KEEP_SUBSCRIPTION_RULES` | `true` | 保留订阅原兜底前的规则、子规则及其规则集。关闭后也会去掉机场的拒绝和广告规则，DNS 需要的集合除外 |
+| `KEEP_SUBSCRIPTION_GROUPS` | `true` | 复用订阅分组。关闭后按模板创建主组与 13 个跟随组，继续使用原节点和节点提供器 |
+| `FOLLOW_SUBSCRIPTION_MATCH` | `false` | 默认兜底跟随主组，排除直连和放行。开启后单独采用原 `MATCH` 或 `FINAL` 目标，即使关闭机场规则也会尝试沿用，可能直连 |
+| `DOMAIN_PACK_MIN` | `16` | 连续同策略的普通域名规则达到阈值时合并。可填 `0` 关闭，或填至少 `2` 的整数 |
+
+### 机场规则和分组如何搭配
+
+| 保留规则 | 保留分组 | 效果 |
+| --- | --- | --- |
+| `true` | `true` | 默认。专属服务优先，继续使用机场的其他规则和分组 |
+| `false` | `true` | 使用仓库分流，保留机场的地区、测速等分组 |
+| `true` | `false` | 机场规则继续匹配，目标改为对应的新服务组。纯直连组转为直连，拦截组转为拒绝，无法识别的普通组转到主组 |
+| `false` | `false` | 统一使用仓库规则和分组。若也要忽略机场兜底，请保持 `FOLLOW_SUBSCRIPTION_MATCH` 为 `false` |
+
+关闭机场分组时，节点链、下载代理及 DNS 必须引用的原组会作为隐藏依赖保留。原配置中的节点、节点提供器和凭据继续由客户端管理。
+
+### 生成脚本如何维护
+
+[生成器](../.github/scripts/build_clash.py) 把设置写入 [template.js](template.js) 的占位行，生成一份可独立运行的 [override.js](override.js)。客户端无需再下载 JSON。修改分流逻辑请编辑模板，直接改生成文件会被覆盖。[工作流](../.github/workflows/clash.yml) 会检查键名、类型和脚本语法，并用模拟订阅验证开关组合。失败时不会自动发布新脚本，设置修正后重新提交即可。
+
+在仓库根目录用 Python 3 和 Node.js 验证生成结果。
+
+```sh
+python3 .github/scripts/build_clash.py
+node .github/scripts/test_clash.cjs
+```
 
 ### 统一切换与单独选择
 
@@ -23,24 +66,15 @@ Netflix、AI、YouTube、Google、GitHub、Telegram、TikTok、Instagram、Faceb
 - 订阅提供可用的自动测速或故障转移组时，也可以在主组或服务组中选用。脚本跳过会造成循环引用的候选。
 - 脚本按完整名称和常用别名复用服务组，忽略开头的图标、空格和大小写。原自动策略或筛选条件作为可选子组保留。订阅中其他自定义策略组继续沿用原设置。
 - 默认从主组和兜底组排除直连与放行策略。国内直连和广告拦截仍按规则处理。
-- 升级时请重新粘贴脚本并加载订阅。客户端可能记住此前手选的节点。如需统一切换，请将这些组的选项切回主组一次。
+- 客户端可能记住此前手选的节点。如需统一切换，请将这些组的选项切回主组一次。
 
-### 匹配顺序
+### 默认设置下的匹配顺序
 
 1. 优先判断 Netflix。已有域名时按域名判断，只有目标 IP 时才匹配 IP 网段。
 2. 按 `category-ads-all` 拦截广告域名。为避免影响 Instagram，放过 `graph.instagram.com`、`graph-fallback.instagram.com` 及其子域名，继续匹配后续规则。
 3. 匹配下表从 AI 到 Disney+ 的专属服务。默认跳过同时命中国内域名集的请求，让它们继续按订阅和直连规则处理。Netflix 和这些服务会先检查订阅自带的广告策略与明确拒绝。Gemini、YouTube 优先于 Google，GitHub 优先于 Microsoft。Telegram 仅对没有域名的请求匹配 IP 网段。
 4. 依次处理订阅里第一个 `MATCH` 或 `FINAL` 之前的其他规则，再补充局域网、Apple、Microsoft、Steam 国区、国内游戏和国内域名直连。
 5. 命中 `geolocation-!cn` 的域名交给「国外网站」，接着判断国内 IP 直连。未匹配的流量交给兜底组，默认排除直连和放行策略，没有可用候选时拒绝连接。
-
-### 脚本开关
-
-| [override.js](override.js) 顶部选项 | 默认值 | 调整方法 |
-| --- | --- | --- |
-| `ENABLE_AD_BLOCK` | `true` | 改为 `false` 可关闭新增的广告拦截，保留订阅原有拦截 |
-| `ENABLE_CUSTOM_RULES` | `true` | 改为 `false` 可关闭补充直连规则和服务分流的国内域名排除条件 |
-| `FOLLOW_SUBSCRIPTION_MATCH` | `false` | 改为 `true` 可沿用订阅的兜底策略，可能直连 |
-| `DOMAIN_PACK_MIN` | `16` | 合并相邻同策略的普通域名规则，设为 0 关闭 |
 
 ## 方式二 · 按需合并 YAML 片段
 

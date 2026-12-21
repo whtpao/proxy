@@ -4,27 +4,34 @@
 
 | 客户端 | 从这里开始 | 分流方式 |
 | --- | --- | --- |
-| Clash Verge Rev（Mihomo） | [覆写脚本](clash/override.js) · [按需选用的 YAML 片段](clash/rules/) | 默认统一切换节点，Netflix、AI 等服务也可单独指定出口 |
+| Project Clash / Clash Verge Rev | [覆写脚本](clash/override.js) · [按需选用的 YAML 片段](clash/rules/) | 默认统一切换节点，Netflix、AI 等服务也可单独指定出口 |
 | Shadowrocket（小火箭） | [主配置](shadowrocket/shadowrocket.conf) | 国内和局域网直连，国外网站与奈飞可分别选节点 |
 
-**升级 Clash 分组**时，请重新复制下方覆写脚本并重新加载订阅。只刷新远程规则集不会改变分组。小火箭无需操作。
+**修改 Clash 的分流选项**只需编辑 [clash/settings.json](clash/settings.json)。保存到 `main` 后，[GitHub Actions](https://github.com/whtpao/proxy/actions/workflows/clash.yml) 会校验设置并生成脚本。七个选项的默认值和搭配方法见 [Clash 设置说明](clash/README.md#修改七个设置)。仓库公开，请把节点、订阅链接和凭据留在本机。
 
-## Clash Verge Rev
+## Clash
 
 ### 使用覆写脚本
 
 [打开 override.js 原文](https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js)
 
-1. 备份已有覆写。将上方脚本的完整内容粘贴到 Clash Verge Rev 的 JavaScript 覆写编辑器，保存并启用。避免同时运行处理相同规则的脚本。
-2. 重新加载订阅并切换到「规则」模式。脚本沿用订阅中的节点、DNS、IPv6 和 TUN 设置，不会创建额外出口。
-3. 在「代理」页找到第一个策略组「🚀 节点选择」。如果订阅已有「节点选择」「代理选择」或 `Proxy` 等主组，脚本会沿用原名。日常只需在这里切换节点。
+先备份原有覆写。两个客户端使用同一份脚本，地址保持不变。
+
+```text
+https://raw.githubusercontent.com/whtpao/proxy/main/clash/override.js
+```
+
+- **Project Clash** 在「配置 → 覆写库」从链接导入上面的原始脚本，再到当前订阅的「覆写脚本」中选用它。用「检查配置」确认生效。GitHub 的 `/blob/` 网页地址会导入 HTML。
+- **Clash Verge Rev** 打开上面的原文，复制完整代码。在「订阅」中编辑「全局扩展脚本」，或右键指定订阅选择「扩展脚本」。选一个位置粘贴并保存，重新加载订阅。
+
+切换到「规则」模式。日常只需在「🚀 节点选择」里切换节点。默认保留机场分组，识别到已有的「节点选择」「代理选择」或 `Proxy` 等主组时会沿用原名。
 
 **统一切换**时，Netflix、AI 等 11 个服务组以及「国外网站」「漏网之鱼」默认都跟随主组。国内直连和广告拦截规则保持不变。
 
 **单独固定**时，在某个服务组里直接选择节点。例如给 AI 选美国节点，给 Netflix 选新加坡节点。之后切换主组时，这两组会保持原选择。要恢复跟随，在对应组里重新选「节点选择」即可。升级后如果客户端保留了旧选择，只需把想跟随的组切回主组一次。
 
 - **独立分组**包括 Netflix、AI（ChatGPT、Claude、Gemini 等共用一组）、YouTube、Google、GitHub、Telegram、TikTok、Instagram、Facebook、X（Twitter）和 Disney+。Netflix 和 Telegram 同时提供域名及 IP 规则。
-- **广告拦截**默认开启。若出现误拦截，可将脚本顶部的 `ENABLE_AD_BLOCK` 改为 `false`。订阅自带的拦截仍然有效。
+- **广告拦截**默认开启。若出现误拦截，可在 [settings.json](clash/settings.json) 中把 `ENABLE_AD_BLOCK` 改为 `false`。保留机场规则时，机场自带的拦截仍然有效。
 - **其他网站**依次匹配订阅规则、补充直连域名、国外域名集（`geolocation-!cn`）和国内 IP，剩余流量交给兜底组。
 
 ### 只使用部分规则
@@ -59,6 +66,10 @@ https://raw.githubusercontent.com/whtpao/proxy/main/shadowrocket/shadowrocket.co
 
 ## 规则更新
 
+### Clash 设置变更时生成脚本
+
+修改 [设置](clash/settings.json) 或 [模板](clash/template.js) 后，[生成工作流](.github/workflows/clash.yml) 随提交启动，无需等到次日。校验及测试通过且内容有变化时，机器人只提交 `clash/override.js`。失败时先检查 [运行记录](https://github.com/whtpao/proxy/actions/workflows/clash.yml)，再修改设置重新提交。直接编辑生成的脚本会被覆盖。
+
 ### 仓库每天同步
 
 [GitHub Actions 工作流](.github/workflows/netflix.yml) 计划每天**北京时间 09:30**（UTC 01:30）启动，检查以下 26 份远程规则。实际启动时间可能因排队稍有延迟。
@@ -71,13 +82,14 @@ https://raw.githubusercontent.com/whtpao/proxy/main/shadowrocket/shadowrocket.co
 
 全部校验通过且内容有变化时，[同步程序](.github/scripts/sync_rules.py) 才会统一提交。下载或校验失败时，仓库保留上一版。可在 [Actions 运行记录](https://github.com/whtpao/proxy/actions/workflows/netflix.yml) 查看结果或手动运行工作流。
 
-需要长期补充小火箭奈飞域名时，请修改同步脚本中的 `EXTRA`。直接修改生成的规则文件会在同步时被覆盖。工作流不改写手动维护的配置、分组、覆写脚本或 YAML 片段，也不更新设备内置的 GeoIP 数据库。
+需要长期补充小火箭奈飞域名时，请修改同步脚本中的 `EXTRA`。直接修改生成的规则文件会在同步时被覆盖。每日同步只改规则数据，不改设置、模板、覆写脚本和 YAML 片段，也不更新设备内置的 GeoIP 数据库。
 
 ### 客户端何时生效
 
 仓库更新后，设备会在各自下次刷新成功时使用新规则。
 
-- **Clash** 按 `interval: 86400` 每 24 小时检查一次远程 MRS 文件。手动粘贴的脚本或 YAML 片段本身有改动时，需重新复制。
+- **Clash 脚本**生成后，Project Clash 在覆写库更新链接导入的脚本，Clash Verge Rev 重新复制原文、保存并加载订阅。只刷新 MRS 文件不会更新开关。
+- **Clash 规则数据**按 `interval: 86400` 每 24 小时检查一次 MRS 文件。手动合并的 YAML 片段有改动时需重新复制。
 - **小火箭只刷新规则集**时，在「配置」页点当前文件，选择「编译配置」或「使用配置」。点文件旁的 ⓘ →「规则集 URL」可检查三个文件是否下载成功。
 - **小火箭更新主配置**时，点「更新配置」。仓库版本会覆盖本地修改，请先备份自定义内容。
 - **小火箭自动刷新**可在「设置」→「配置」开启「自动后台更新」，建议间隔设为 1 天。iOS 还需在「设置」→「通用」→「后台 App 刷新」允许小火箭后台刷新。远程主配置也会随之更新，详见 [使用手册](https://github.com/LOWERTOP/Shadowrocket/wiki)。
