@@ -2,4 +2,4 @@
 # +.example.com 匹配主域名及全部子域名，单写 example.com 只匹配该域名。
 # 以 # 开头的行是注释。此文件公开，请勿填写订阅链接或凭据。
 +.getui.com
-c-ido.gepush.com
+*.gepush.com
