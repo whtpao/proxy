@@ -1,0 +1,40 @@
+name: Sync Netflix rules
+
+on:
+  schedule:
+    - cron: '37 2 * * *'  # 10:37 Asia/Shanghai
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/netflix.yml'
+      - 'netflix/sync.py'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-netflix
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Refresh Netflix domains and IP ranges
+        run: python3 netflix/sync.py
+      - name: Commit only changed rules
+        run: |
+          if git diff --quiet -- netflix/netflix.list; then
+            echo "No changes to publish."
+            exit 0
+          fi
+          git diff --check -- netflix/netflix.list
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- netflix/netflix.list
+          git commit -m 'Refresh Netflix routing rules' -- netflix/netflix.list
+          git push origin HEAD:main
