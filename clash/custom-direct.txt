@@ -3,3 +3,7 @@
 # 以 # 开头的行是注释。此文件公开，请勿填写订阅链接或凭据。
 +.getui.com
 *.gepush.com
+*.fengkongbao.com
+*.ishumei.com
+*.fengkongcloud.com
+*.portal101.cn
