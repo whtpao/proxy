@@ -1,8 +1,12 @@
 // Clash Verge Rev / Mihomo 分流覆写。只使用当前配置提供的节点。
-const ENABLE_CUSTOM_RULES = true;       // 补充局域网、服务和中国大陆直连
-const ENABLE_AD_BLOCK = true;           // 拦截广告域名，关闭后仍保留订阅自己的拒绝规则
-const FOLLOW_SUBSCRIPTION_MATCH = false; // 允许沿用订阅兜底（可能直连）时改为 true
-const DOMAIN_PACK_MIN = 16;             // 只合并相邻、同策略的普通域名，0 关闭
+// 自动生成，请修改 clash/settings.json 或 clash/template.js。
+const ENABLE_IPV6 = null;
+const ENABLE_CUSTOM_RULES = true;
+const ENABLE_AD_BLOCK = true;
+const KEEP_SUBSCRIPTION_RULES = true;
+const KEEP_SUBSCRIPTION_GROUPS = true;
+const FOLLOW_SUBSCRIPTION_MATCH = false;
+const DOMAIN_PACK_MIN = 16;
 const APPLIED = "x-routing-only-applied";
 
 const BUILTINS = ["DIRECT", "REJECT", "REJECT-DROP", "PASS", "PASS-RULE", "COMPATIBLE", "GLOBAL"];
@@ -274,7 +278,7 @@ function adPolicies(groups, nodes) {
   return names;
 }
 
-function makeRules(src, guarded, mayPass, target, downloadProxy, stop, netflix, serviceNames, blocked, routes) {
+function makeRules(src, guarded, mayPass, target, downloadProxy, netflix, serviceNames, blocked, routes) {
   const prefix = "cv_route_",
     root = "ruleset/cv-universal/",
     rejectUDP = "NETWORK,udp,REJECT";
@@ -548,7 +552,7 @@ function makeRules(src, guarded, mayPass, target, downloadProxy, stop, netflix, 
     return view;
   }
 
-  const entries = prepare(src.rules.slice(0, stop));
+  const entries = prepare(src.rules);
   const priority = priorityViews(entries, true);
   const subscriptionAds = [];
   append(priority.ads, subscriptionAds);
@@ -609,27 +613,86 @@ function makeRules(src, guarded, mayPass, target, downloadProxy, stop, netflix, 
 }
 
 
+// 删除机场菜单时只保留节点链、下载通道和 DNS 所依赖的隐藏组。
+function requiredGroups(input, ruleProviders) {
+  const groups = byName(list(input["proxy-groups"]));
+  const needed = new Set();
+  function keep(name) {
+    if (needed.has(name) || !groups.has(name)) return;
+    needed.add(name);
+    const group = groups.get(name);
+    for (const child of list(group.proxies)) keep(child);
+    keep(group[EMPTY]);
+  }
+  for (const node of list(input.proxies)) keep(node["dialer-proxy"]);
+  for (const p of Object.values(input["proxy-providers"] || {})) {
+    keep(p.proxy);
+    keep(p["dialer-proxy"]);
+    keep(p.override?.["dialer-proxy"]);
+    for (const node of list(p.payload)) keep(node["dialer-proxy"]);
+  }
+  for (const p of Object.values(ruleProviders)) keep(p.proxy);
+  const dns = JSON.stringify(input.dns || {});
+  for (const name of groups.keys()) if (dns.includes("#" + name)) keep(name);
+  return [...needed].map(name => ({ ...groups.get(name), hidden: true }));
+}
+
+// 保留规则但移除原策略组时，转换动作，保持规则条件、子规则名和尾部参数不变。
+function remapSubscription(source, originalGroups, proxies, main, netflix, fallback, routes) {
+  const blocked = adPolicies(originalGroups, proxies);
+  const targets = new Map();
+  for (const g of originalGroups) {
+    const names = list(g.proxies);
+    const service = [FOREIGN, ...SERVICES].find(s => matchesService(g, s));
+    let target = main;
+    if (!dynamic(g) && names.length && names.every(n => n === "DIRECT")) target = "DIRECT";
+    else if (blocked.has(g.name)) target = "REJECT";
+    else if (isNetflixLabel(g.name)) target = netflix;
+    else if (service) target = routes[service.key];
+    else if (isCatchall(g)) target = fallback;
+    targets.set(g.name, target);
+  }
+  function rewrite(rule) {
+    if (typeof rule !== "string" || /^\s*SUB-RULE\s*,/i.test(rule)) return rule;
+    const { policy, comma, end } = ruleTarget(rule);
+    if (!targets.has(policy)) return rule;
+    return rule.slice(0, comma + 1) + targets.get(policy) + rule.slice(end);
+  }
+  source.rules = source.rules.map(rewrite);
+  source.subRules = Object.fromEntries(Object.entries(source.subRules).map(
+    ([key, rules]) => [key, list(rules).map(rewrite)]
+  ));
+  return targets;
+}
+
 function main(input, profileName) {
   if (!input || typeof input !== "object") throw new Error("订阅配置无效。");
   if (input[APPLIED] === true) return input;
   const proxies = list(input.proxies);
   const providers = input["proxy-providers"] || {};
   const providerNames = Object.keys(providers);
+  const incoming = list(input.rules);
+  const boundary = ruleBoundary(incoming);
+  const originalSets = input["rule-providers"] || {};
+  // 即使关闭订阅路由，DNS 仍可能引用订阅规则集。
+  const dns = JSON.stringify(input.dns || {});
   const source = {
-    rules: list(input.rules),
-    ruleProviders: input["rule-providers"] || {},
-    subRules: input["sub-rules"] || {}
+    rules: KEEP_SUBSCRIPTION_RULES ? incoming.slice(0, boundary.stop) : [],
+    ruleProviders: KEEP_SUBSCRIPTION_RULES ? originalSets : Object.fromEntries(
+      Object.entries(originalSets).filter(([key]) => dns.includes("rule-set:") && dns.includes(key))
+    ),
+    subRules: KEEP_SUBSCRIPTION_RULES ? input["sub-rules"] || {} : {}
   };
-  const incoming = source.rules;
-  const originalGroups = list(input["proxy-groups"]);
+  const airportGroups = list(input["proxy-groups"]);
+  const originalGroups = KEEP_SUBSCRIPTION_GROUPS ? airportGroups : requiredGroups(input, source.ruleProviders);
   const groups = originalGroups.map(g => ({ ...g }));
-  const subscriptionGroups = groups.slice();
+  const subscriptionGroups = KEEP_SUBSCRIPTION_GROUPS ? groups.slice() : [];
   const used = new Set([...BUILTINS, ...providerNames, ...names(groups), ...names(proxies)]);
   const ordinaryNodes = proxies.filter(p =>
     p?.name && p.type && !NON_PROXY.includes(p.type.toLowerCase()) &&
     !BUILTINS.includes(p.name) && !INFO.test(p.name));
   const nodes = proxies.filter(p => !["direct", "reject", "dns"].includes(p.type));
-  const { stop, original } = ruleBoundary(incoming);
+  let original = boundary.original;
   const originalMatchGroup = subscriptionGroups.find(g => g.name === original);
   const dedicated = g => isCatchall(g) && !isServiceGroup(g);
   let fallbackGroup = originalMatchGroup && dedicated(originalMatchGroup) ? originalMatchGroup : subscriptionGroups.find(dedicated);
@@ -638,7 +701,7 @@ function main(input, profileName) {
       !isSelector(originalMatchGroup) &&
       !pointsTo(subscriptionGroups, original) && !proxies.some(p => p["dialer-proxy"] === original)) {
     const elsewhere = r => typeof r === "string" && ruleTarget(r).policy === original;
-    if (!incoming.slice(0, stop).some(elsewhere) && !Object.values(source.subRules).some(rs => list(rs).some(elsewhere)))
+    if (!source.rules.some(elsewhere) && !Object.values(source.subRules).some(rs => list(rs).some(elsewhere)))
       fallbackGroup = originalMatchGroup;
   }
 
@@ -647,7 +710,7 @@ function main(input, profileName) {
     subscriptionGroups.find(isSelector);
   const mainGroup = selectableGroup(selector, "🚀 节点选择", groups, used);
   const originalIndex = byName(subscriptionGroups);
-  const netflixGroups = originalGroups.filter(g => isNetflixLabel(g.name));
+  const netflixGroups = subscriptionGroups.filter(g => isNetflixLabel(g.name));
   const serviceNames = new Set(names(netflixGroups));
   const netflixOriginal = netflixGroups.find(g => /^(?:netflix|奈[飞飛]|[网網][飞飛]|nf|nflx)$/i.test(cleanName(g.name))) || netflixGroups[0];
   const netflix = selectableGroup(originalIndex.get(netflixOriginal?.name), "🎬 Netflix", groups, used);
@@ -712,7 +775,12 @@ function main(input, profileName) {
     expand(group, mainGroup.name, group === catchall ? choices.filter(n => !dependent.has(n)) : choices);
   }
 
-  const validOriginal = original && (originalIndex.has(original) || proxies.some(p => p.name === original) || BUILTINS.includes(original));
+  if (!KEEP_SUBSCRIPTION_GROUPS) {
+    const targets = remapSubscription(source, airportGroups, proxies,
+      mainGroup.name, netflix.name, catchall.name, routes);
+    original = targets.get(original) || original;
+  }
+  const validOriginal = original && (groups.some(g => g.name === original) || proxies.some(p => p.name === original) || BUILTINS.includes(original));
   const separateMatch = FOLLOW_SUBSCRIPTION_MATCH && validOriginal && original !== catchall.name &&
     (original === "GLOBAL" || (fallbackGroup && originalIndex.has(original)));
   if (FOLLOW_SUBSCRIPTION_MATCH && validOriginal && original !== catchall.name && !separateMatch) {
@@ -737,7 +805,11 @@ function main(input, profileName) {
 
   return {
     ...input,
-    ...makeRules(source, policies, mayPass, target, mainGroup.name, stop,
+    ...(ENABLE_IPV6 === null ? {} : {
+      ipv6: ENABLE_IPV6,
+      dns: { ...input.dns, ipv6: ENABLE_IPV6 }
+    }),
+    ...makeRules(source, policies, mayPass, target, mainGroup.name,
       netflix.name, serviceNames, adPolicies(originalGroups, proxies), routes),
     mode: "rule",
     "proxy-groups": [mainGroup, ...groups.filter(g => g !== mainGroup)],
