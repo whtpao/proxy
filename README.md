@@ -10,7 +10,7 @@
 | Clash Verge Rev | [覆写脚本](clash/override.js) · [按需选用的 YAML 片段](clash/rules/) | 默认统一切换节点，Netflix、AI 等服务也可单独指定出口 |
 | Shadowrocket（小火箭） | [主配置](shadowrocket/shadowrocket.conf) | 国内和局域网直连，国外网站与奈飞可分别选节点 |
 
-**修改 Clash 的分流选项**只需编辑 [clash/settings.json](clash/settings.json)。保存到 `main` 后，[GitHub Actions](https://github.com/whtpao/proxy-config/actions/workflows/clash.yml) 会校验设置并生成脚本和 Project Clash 规则方案。七个选项的默认值和搭配方法见 [Clash 设置说明](clash/README.md#修改七个设置)。仓库公开，请把节点、订阅链接和凭据留在本机。
+**修改 Clash 的分流选项**只需编辑 [clash/settings.json](clash/settings.json)。保存到 `main` 后，[GitHub Actions](https://github.com/whtpao/proxy-config/actions/workflows/clash.yml) 会校验设置并生成脚本和 Project Clash 规则方案。各选项的默认值和搭配方法见 [Clash 设置说明](clash/README.md#修改设置)。仓库公开，请把节点、订阅链接和凭据留在本机。
 
 ## Clash
 
@@ -25,6 +25,8 @@ https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/rule-scheme.yam
 1. 在「配置 → 规则库」添加规则方案。可用上方配置链接，或下载 YAML 后从文件导入。如果当前版本只在「添加配置」中提供链接入口，从那里导入后，在规则方案里选「来自配置链接」的方案。
 2. 在配置里选择自己的节点来源和刚导入的规则方案。关闭本仓库的 `override.js`，避免重复处理。选择「规则」模式并检查配置。直接使用「原始配置」时，规则库的方案不会接管分流。
 3. 在「代理 → 🚀 节点选择」切换节点或本地创建的链式代理。AI、Netflix 等分组默认跟随，也能单独选择。
+
+**独立切换前置节点**。住宅出口保存在本机，名称以 🏠 开头，并将其 `dialer-proxy` 指向「🔗 静态IP前置节点」。在「🛠️ 静态IP手动前置」选择机场节点，再到主组或服务组选择住宅出口。以后只切换手动前置，新连接继续使用同一个住宅出口。已有固定链路需要先改为引用前置组。详见[本地住宅出口设置](clash/README.md#独立切换住宅出口的前置节点)。
 
 这是包含策略组和路由的完整规则方案。导入时请选「规则方案」，不要把它当成单个 MRS 规则集。详见[规则库说明](clash/README.md#project-clash-规则库方案)。
 

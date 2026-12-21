@@ -23,6 +23,11 @@ def unique_keys(items):
 
 def render(template, raw):
     settings = json.loads(raw, object_pairs_hook=unique_keys)
+    # The independent entry selector is used only by the Project Clash scheme.
+    if isinstance(settings, dict) and "AUTO_TEST_INTERVAL_MINUTES" in settings:
+        minutes = settings.pop("AUTO_TEST_INTERVAL_MINUTES")
+        if type(minutes) is not int or not 0 <= minutes <= (2**31 - 1) // 60:
+            raise ValueError("Invalid AUTO_TEST_INTERVAL_MINUTES")
     if not isinstance(settings, dict) or set(settings) != set(KEYS):
         raise ValueError("Expected exactly these settings: " + ", ".join(KEYS))
     for key in KEYS:

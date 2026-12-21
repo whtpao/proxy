@@ -7,9 +7,27 @@
 [下载 rule-scheme.yaml](https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/rule-scheme.yaml) 后，从「配置 → 规则库」导入 Clash YAML 规则方案。也可以在添加配置时用该链接导入，在配置的「规则方案」中选择对应来源。选择自己的节点来源，停用同类覆写，切换到规则模式，再执行「检查配置」。详见 [Mac 使用指南](https://clash.md/zh/guide/macos) 和 [iPhone 使用指南](https://clash.md/zh/guide/ios)。
 
 - **选节点**。方案使用 [include-all](https://clash.md/zh/guide/config/proxy-groups) 引入所选来源的节点和代理集合。主组和其他 13 组均可选节点，其他组默认跟随「🚀 节点选择」。节点名称应唯一。方案不写入节点、机场地址、凭据、DNS 或 TUN 设置。
-- **本地链式代理**。在「代理」中创建链式代理，前置选择机场节点，出口选择节点库里的住宅节点。选用建好的链路。前置不要引用包含出口自身的组，以免产生循环。方案不会自动创建旧版私人脚本里的前置选择组。参见[官方说明](https://clash.md/zh/guide/proxy-chain)。
 - **分流与更新**。规则顺序与下方脚本的默认分流一致，已展开子规则以便在规则库查看。内置备用规则随方案文件更新。远程 [MRS 规则集](https://clash.md/zh/guide/config/rule-providers) 请求间隔为 24 小时，部分资源更新后需重新激活配置。只导入本地文件时，修改组名或匹配顺序后需重新导入新版方案。
-- **生成方式**。从公开模板读取 `ENABLE_CUSTOM_RULES` 和 `ENABLE_AD_BLOCK`，其余订阅、IPv6 和合并选项仅用于 JS。模板和开关变更时由同一工作流更新两个文件。本地可在仓库根目录运行 `node .github/scripts/build_scheme.cjs` 重新生成。
+- **生成方式**。从公开模板读取 `ENABLE_CUSTOM_RULES` 和 `ENABLE_AD_BLOCK`，并用 `AUTO_TEST_INTERVAL_MINUTES` 控制独立前置测速。其余订阅、IPv6 和合并选项仅用于 JS。模板和开关变更时由同一工作流更新两个文件。本地可在仓库根目录运行 `node .github/scripts/build_scheme.cjs` 重新生成。
+
+### 独立切换住宅出口的前置节点
+
+规则方案提供前置选择组，住宅节点的地址、端口和凭据只在本机保存。更新前请备份旧配置。更新后选用新版规则方案并检查配置，单独刷新 MRS 文件不会增加策略组。
+
+1. 在本地给住宅出口起唯一的名字，以 🏠 开头。将该出口的 [dialer-proxy](https://clash.md/zh/guide/config/outbound/dialer-proxy) 设为下方完整组名。也可用仅添加本地出口的私人覆写脚本，放在当前配置的「覆写脚本」里。两种方式选一种，避免同名节点。不要再叠加会创建同名前置组或重建路由的脚本。
+2. 在「代理 → 🛠️ 静态IP手动前置」选一个普通机场节点。「🔗 静态IP前置节点」默认指向这个手动组。
+3. 在「🚀 节点选择」里选住宅出口，跟随组都会使用该出口。若只想给某一服务使用，就只在该服务组里选住宅出口。两个引用相同前置组的住宅出口共用同一前置选择。
+4. 以后在手动前置组切换机场节点即可。新连接按新选择建立，已有长连接可断开重连。在连接记录中确认实际路径经过所选前置和住宅出口。
+
+仅在本地住宅节点的定义中加入这一行：
+
+```yaml
+dialer-proxy: "🔗 静态IP前置节点"
+```
+
+- **避免循环**。不要将前置指向主组或服务组。前置候选按类型及名称排除直连、拒绝、订阅提示和带 🏠、住宅、静态 IP、Residential、→ 等标记的出口。YAML 不能判断任意节点是否已有上游，请检查前置列表，避免把未标记的链式节点当作前置。没有可选前置时使用 `REJECT`。
+- **可选测速**。在 [settings.json](settings.json) 中把 `AUTO_TEST_INTERVAL_MINUTES` 从 `0` 改成正整数，例如 `5`。生成后更新方案，「🔗 静态IP前置节点」可在「⚡ 静态IP自动前置」与手动组之间切换。自动组排在首位，客户端可能记住原选择。测速使用 Google 的 204 地址，启动时可能发出探测请求。改回 `0` 后更新方案即可移除测速组。
+- **已有固定链式代理**。在客户端选择两个具体节点建好的链路仍按原来的前置连接。若界面只允许选择具体节点，可使用本地覆写将住宅出口绑定到前置组。直接编辑原始配置可能影响订阅更新，详见[官方说明](https://clash.md/zh/guide/proxy-chain)。
 
 ## 方式一 · 使用覆写脚本
 
@@ -24,11 +42,11 @@ https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/override.js
 
 切到「规则」模式。当前设置用机场节点创建「🚀 节点选择」和 13 个跟随组。开启保留机场分组后，才会尝试沿用已有的「节点选择」「代理选择」、`Proxy` 或 `Proxies`。在连接详情中分别查看 `fast.com`、`gemini.google.com`、`www.youtube.com` 和 `github.com`，核对 Netflix、AI、YouTube 和 GitHub 的实际出口。
 
-## 修改七个设置
+## 修改设置
 
-1. 打开 [settings.json](settings.json)，在 GitHub 点铅笔编辑。只修改值，保留全部七个键。使用小写 `true`、`false`、`null` 和整数，不加引号、注释或末尾逗号。不要填写私人节点、密码或订阅链接。
+1. 打开 [settings.json](settings.json)，在 GitHub 点铅笔编辑。只修改值，保留全部键。使用小写 `true`、`false`、`null` 和整数，不加引号、注释或末尾逗号。不要填写私人节点、密码或订阅链接。
 2. 提交到 `main`。查看 [Build Clash override 运行记录](https://github.com/whtpao/proxy-config/actions/workflows/clash.yml)。生成任务由提交触发，与每天 09:30 的规则同步分开运行。
-3. 成功后在 Project Clash 的覆写库更新链接脚本，或在 Clash Verge Rev 重新粘贴生成的原文。编辑过的本地副本如已脱离链接，请从原始链接重新导入。要停用整个脚本，在客户端取消选用或还原之前的扩展脚本。
+3. 规则库用户更新规则方案。脚本用户在 Project Clash 的覆写库更新链接脚本，或在 Clash Verge Rev 重新粘贴生成的原文。编辑过的本地副本如已脱离链接，请从原始链接重新导入。要停用整个脚本，在客户端取消选用或还原之前的扩展脚本。
 
 | 设置 | 默认值 | 作用 |
 | --- | --- | --- |
@@ -38,6 +56,7 @@ https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/override.js
 | `KEEP_SUBSCRIPTION_RULES` | `false` | 保留订阅原兜底前的规则、子规则及其规则集。关闭后也会去掉机场的拒绝和广告规则，DNS 需要的集合除外 |
 | `KEEP_SUBSCRIPTION_GROUPS` | `false` | 复用订阅分组。关闭后按模板创建主组与 13 个跟随组，继续使用原节点和节点提供器 |
 | `FOLLOW_SUBSCRIPTION_MATCH` | `false` | 默认兜底跟随主组，排除直连和放行。开启后单独采用原 `MATCH` 或 `FINAL` 目标，即使关闭机场规则也会尝试沿用，可能直连 |
+| `AUTO_TEST_INTERVAL_MINUTES` | `0` | 仅用于规则库方案。0 只启用手动前置，正整数启用自动测速，单位为分钟 |
 | `DOMAIN_PACK_MIN` | `16` | 连续同策略的普通域名规则达到阈值时合并。可填 `0` 关闭，或填至少 `2` 的整数 |
 
 ### 机场规则和分组如何搭配

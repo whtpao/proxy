@@ -9,6 +9,20 @@ proxy-groups:
     exclude-filter: "(?i:剩余流量|剩餘流量|距离下次重置|距離下次重置|套餐到期|订阅到期|訂閱到期|到期时间|到期時間|流量重置|导航页|導航頁|官网地址|官網地址|(?:全红|全紅|全部超时|全部超時).{0,6}(?:更新|刷新)(?:订阅|訂閱)|Traffic Remaining|Expire Date)"
     exclude-type: Direct|Pass|PassRule|Compatible|Dns|Reject|RejectDrop
     empty-fallback: REJECT
+
+  # 本地住宅出口使用 dialer-proxy 指向这个组。前置候选不能包含出口本身。
+  - name: "🔗 静态IP前置节点"
+    type: select
+    proxies: ["🛠️ 静态IP手动前置"]
+    default-selected: "🛠️ 静态IP手动前置"
+    empty-fallback: REJECT
+  - name: "🛠️ 静态IP手动前置"
+    type: select
+    include-all: true
+    exclude-filter: "(?i:剩余流量|剩餘流量|距离下次重置|距離下次重置|套餐到期|订阅到期|訂閱到期|到期时间|到期時間|流量重置|导航页|導航頁|官网地址|官網地址|(?:全红|全紅|全部超时|全部超時).{0,6}(?:更新|刷新)(?:订阅|訂閱)|Traffic Remaining|Expire Date|🏠|住宅|静态 *IP|静態 *IP|residential|→|链式|鏈式)"
+    exclude-type: Direct|Pass|PassRule|Compatible|Dns|Reject|RejectDrop
+    empty-fallback: REJECT
+
   - name: "🎬 Netflix"
     type: select
     proxies: ["🚀 节点选择"]
