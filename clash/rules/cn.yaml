@@ -1,0 +1,20 @@
+# 中国大陆域名及 IP 直连。
+rule-providers:
+  cv_route_cn-domain:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs
+    path: ./ruleset/cv-universal/cn-domain.mrs
+  cv_route_cn-ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs
+    path: ./ruleset/cv-universal/cn-ip.mrs
+
+rules:
+  - RULE-SET,cv_route_cn-domain,DIRECT
+  - RULE-SET,cv_route_cn-ip,DIRECT

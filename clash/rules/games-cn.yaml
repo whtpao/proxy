@@ -1,0 +1,12 @@
+# 中国大陆游戏服务直连。
+rule-providers:
+  cv_route_category-games@cn:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-games@cn.mrs
+    path: ./ruleset/cv-universal/category-games@cn.mrs
+
+rules:
+  - RULE-SET,cv_route_category-games@cn,DIRECT

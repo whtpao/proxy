@@ -1,0 +1,12 @@
+# Apple 域名直连。
+rule-providers:
+  cv_route_apple:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/apple.mrs
+    path: ./ruleset/cv-universal/apple.mrs
+
+rules:
+  - RULE-SET,cv_route_apple,DIRECT

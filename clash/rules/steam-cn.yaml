@@ -1,0 +1,12 @@
+# Steam 在中国大陆的服务直连。
+rule-providers:
+  cv_route_steam@cn:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/steam@cn.mrs
+    path: ./ruleset/cv-universal/steam@cn.mrs
+
+rules:
+  - RULE-SET,cv_route_steam@cn,DIRECT

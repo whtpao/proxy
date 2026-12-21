@@ -1,0 +1,12 @@
+# Microsoft 域名直连。
+rule-providers:
+  cv_route_microsoft:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/microsoft.mrs
+    path: ./ruleset/cv-universal/microsoft.mrs
+
+rules:
+  - RULE-SET,cv_route_microsoft,DIRECT

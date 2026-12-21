@@ -1,0 +1,23 @@
+# 本机、局域网及私有地址直连。
+rule-providers:
+  cv_route_private-domain:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs
+    path: ./ruleset/cv-universal/private-domain.mrs
+  cv_route_private-ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.mrs
+    path: ./ruleset/cv-universal/private-ip.mrs
+
+rules:
+  - DOMAIN,localhost,DIRECT
+  - DOMAIN-SUFFIX,local,DIRECT
+  - DOMAIN-SUFFIX,lan,DIRECT
+  - RULE-SET,cv_route_private-domain,DIRECT
+  - RULE-SET,cv_route_private-ip,DIRECT,no-resolve

@@ -1,0 +1,24 @@
+# Netflix 域名优先；仅当没有目标域名时，才按 IP 匹配。请将 🎬 Netflix 换成实际策略组名。
+rule-providers:
+  cv_route_netflix-domain:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/netflix.mrs
+    path: ./ruleset/cv-universal/netflix-domain.mrs
+  cv_route_netflix-ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/netflix.mrs
+    path: ./ruleset/cv-universal/netflix-ip.mrs
+
+sub-rules:
+  cv_netflix_route:
+    - MATCH,🎬 Netflix
+
+rules:
+  - SUB-RULE,(OR,((AND,((DOMAIN-REGEX,.),(RULE-SET,cv_route_netflix-domain))),(AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_netflix-ip,no-resolve))))),cv_netflix_route
+  - AND,((NETWORK,udp),(OR,((AND,((DOMAIN-REGEX,.),(RULE-SET,cv_route_netflix-domain))),(AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_netflix-ip,no-resolve)))))),REJECT

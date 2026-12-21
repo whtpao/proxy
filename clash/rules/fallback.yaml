@@ -1,0 +1,4 @@
+# 替换已有 MATCH 段。将 🐟 漏网之鱼 换成实际代理组名，并检查其候选项。
+rules:
+  - MATCH,🐟 漏网之鱼
+  - NETWORK,udp,REJECT
