@@ -1,0 +1,13 @@
+# GitHub。放在 Microsoft 直连之前。请将 🐙 GitHub 换成实际策略组名。
+rule-providers:
+  cv_route_github:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/github.mrs
+    path: ./ruleset/cv-universal/github.mrs
+
+rules:
+  - RULE-SET,cv_route_github,🐙 GitHub
+  - AND,((NETWORK,udp),(RULE-SET,cv_route_github)),REJECT

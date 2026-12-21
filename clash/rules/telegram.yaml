@@ -1,0 +1,22 @@
+# Telegram 域名及无域名时的 IPv4 和 IPv6 网段。请将 ✈️ Telegram 换成实际策略组名。
+rule-providers:
+  cv_route_telegram:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/telegram.mrs
+    path: ./ruleset/cv-universal/telegram.mrs
+  cv_route_telegram-ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geoip/telegram.mrs
+    path: ./ruleset/cv-universal/telegram-ip.mrs
+
+rules:
+  - RULE-SET,cv_route_telegram,✈️ Telegram
+  - AND,((NETWORK,udp),(RULE-SET,cv_route_telegram)),REJECT
+  - AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_telegram-ip,no-resolve)),✈️ Telegram
+  - AND,((NETWORK,udp),(AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_telegram-ip,no-resolve)))),REJECT

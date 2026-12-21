@@ -1,5 +1,6 @@
 // Clash Verge Rev / Mihomo 分流覆写。只使用当前配置提供的节点。
 const ENABLE_CUSTOM_RULES = true;       // 补充局域网、服务和中国大陆直连
+const ENABLE_AD_BLOCK = true;           // 拦截广告域名，关闭后仍保留订阅自己的拒绝规则
 const FOLLOW_SUBSCRIPTION_MATCH = false; // 允许沿用订阅兜底（可能直连）时改为 true
 const DOMAIN_PACK_MIN = 16;             // 只合并相邻、同策略的普通域名，0 关闭
 const APPLIED = "x-routing-only-applied";
@@ -141,7 +142,24 @@ const cleanName = name =>
     .replace(/^[^A-Za-z0-9\u4e00-\u9fff]+/, "")
     .replace(/\s+/g, "")
     .toLowerCase();
-const isAI = g => ["ai", "ai服务", "人工智能"].includes(cleanName(g.name));
+// 具体服务排在综合服务之前。只匹配完整组名，避免把地区或单个节点当成服务组。
+const SERVICES = [
+  { key: "ai", file: "category-ai-!cn", label: "🤖 AI", aliases: ["ai服务", "人工智能"] },
+  { key: "youtube", label: "📺 YouTube", aliases: ["油管"] },
+  { key: "google", label: "🔎 Google", aliases: ["谷歌", "谷歌服务"] },
+  { key: "github", label: "🐙 GitHub" },
+  { key: "telegram", label: "✈️ Telegram", aliases: ["电报", "电报消息", "tg"] },
+  { key: "tiktok", label: "🎵 TikTok" },
+  { key: "instagram", label: "📷 Instagram" },
+  { key: "facebook", label: "📘 Facebook" },
+  { key: "twitter", label: "🐦 X (Twitter)", aliases: ["x", "推特"] },
+  { key: "disney", label: "🏰 Disney+", aliases: ["disneyplus", "迪士尼+"] }
+];
+const FOREIGN = { key: "foreign", label: "🌐 国外网站", aliases: ["国外网站", "國外網站"] };
+function matchesService(group, service) {
+  const name = cleanName(group.name);
+  return name === service.key || name === cleanName(service.label) || list(service.aliases).includes(name);
+}
 function addVariant(groups, original, label, used) {
   const variant = { ...original, name: freeName(original.name + " · " + label, used), hidden: false };
   groups.push(variant);
@@ -151,7 +169,8 @@ function addVariant(groups, original, label, used) {
 const isNetflixLabel = value => /netflix|奈[飞飛]|[网網][飞飛]|(?:^|[^a-z0-9])(?:nf|nflx)(?:$|[^a-z0-9])/i.test(value);
 const isCatchall = g => /漏[网網]之[鱼魚]|兜底|未匹配|未命中|其[他它餘余]流量|最[终終]策略|^(?:其[他它]|final|match|catch[-_]?all|unmatched|others?|default|fallback)$/i.test(cleanName(g.name));
 // 保留服务组原来的候选，Netflix 在订阅组处理完成后补全。
-const isServiceGroup = g => isAI(g) || isNetflixLabel(g.name);
+const isServiceGroup = g => isNetflixLabel(g.name) || matchesService(g, FOREIGN) ||
+  SERVICES.some(service => matchesService(g, service));
 
 // 对已有自动组，保留自动策略为第一个选项，原组名继续作为规则入口。
 function selectableGroup(existing, label, groups, used) {
@@ -254,7 +273,7 @@ function adPolicies(groups, nodes) {
   return names;
 }
 
-function makeRules(src, guarded, mayPass, target, downloadProxy, stop, netflix, serviceNames, blocked) {
+function makeRules(src, guarded, mayPass, target, downloadProxy, stop, netflix, serviceNames, blocked, routes) {
   const prefix = "cv_route_",
     root = "ruleset/cv-universal/",
     rejectUDP = "NETWORK,udp,REJECT";
@@ -530,11 +549,39 @@ function makeRules(src, guarded, mayPass, target, downloadProxy, stop, netflix, 
 
   const entries = prepare(src.rules.slice(0, stop));
   const priority = priorityViews(entries, true);
-  subs[verdict] = [];
-  append(priority.ads, subs[verdict]);
-  subs[verdict].push("MATCH," + netflix);
+  const subscriptionAds = [];
+  append(priority.ads, subscriptionAds);
+  subs[verdict] = subscriptionAds.concat("MATCH," + netflix);
   for (const rule of priority.gates) rules.push(rule);
   for (const name of Object.keys(src.subRules)) childView(name);
+  if (ENABLE_AD_BLOCK) {
+    const ads = remoteSet("ads", "category-ads-all", false);
+    // 上游也收录了 Instagram 的 Graph API，保留给 Instagram 分组。
+    rules.push("AND,((RULE-SET," + ads + "),(NOT,((DOMAIN-SUFFIX,graph.instagram.com))),(NOT,((DOMAIN-SUFFIX,graph-fallback.instagram.com)))),REJECT");
+  }
+
+  // 只有命中服务集才提前检查订阅的拒绝和广告策略。其他请求仍按原订阅顺序匹配。
+  const conditions = [], serviceRules = [];
+  function route(condition, policy) {
+    conditions.push(condition);
+    serviceRules.push(condition + "," + policy);
+    if (guarded.has(policy)) serviceRules.push(udpGuard(condition));
+  }
+  for (const { key, file } of SERVICES) {
+    route("RULE-SET," + remoteSet(key, file || key, false), routes[key]);
+    if (key === "telegram") {
+      const ip = remoteSet("telegram-ip", "telegram", true);
+      route("AND,(" + noHost + ",(RULE-SET," + ip + ",no-resolve))", routes.telegram);
+    }
+  }
+  const serviceTable = freeName("cv_services", subNames);
+  subs[serviceTable] = subscriptionAds.concat(serviceRules);
+  let scope = anyOf(conditions);
+  if (ENABLE_CUSTOM_RULES) {
+    const cn = remoteSet("cn-domain", "cn", false);
+    scope = "(AND,(" + scope + ",(NOT,((RULE-SET," + cn + ")))))";
+  }
+  rules.push("SUB-RULE," + scope + "," + serviceTable);
   append(priority.ordinary, rules);
   if (ENABLE_CUSTOM_RULES) {
     rules.push("DOMAIN,localhost,DIRECT", "DOMAIN-SUFFIX,local,DIRECT", "DOMAIN-SUFFIX,lan,DIRECT");
@@ -545,13 +592,16 @@ function makeRules(src, guarded, mayPass, target, downloadProxy, stop, netflix, 
       "microsoft",
       "steam@cn",
       "category-games@cn",
-      "cn-domain",
-      "cn-ip"
+      "cn-domain"
     ]) {
       const name = remoteSet(key, key.replace(/-(domain|ip)$/, ""), key.endsWith("-ip"));
       rules.push("RULE-SET," + name + ",DIRECT" + (key === "private-ip" ? ",no-resolve" : ""));
     }
   }
+  // 明确的国外域名优先于按解析 IP 判断所在地。
+  const foreign = remoteSet("foreign", "geolocation-!cn", false);
+  append(["RULE-SET," + foreign + "," + routes.foreign], rules);
+  if (ENABLE_CUSTOM_RULES) rules.push("RULE-SET," + remoteSet("cn-ip", "cn", true) + ",DIRECT");
   rules.push("MATCH," + target);
   if (!FOLLOW_SUBSCRIPTION_MATCH || !mayPass.has(target)) rules.push(rejectUDP);
   return { rules, "sub-rules": subs, "rule-providers": sets };
@@ -641,6 +691,18 @@ function main(input, profileName) {
   if (!catchall[EMPTY]) catchall[EMPTY] = "REJECT";
   restrictFallback(groups, proxies, used, catchall);
   const target = separateMatch ? original : catchall.name;
+  // 新组只引用已有组和独立节点。复用订阅组时保留其候选、默认选择和筛选条件。
+  const routes = {};
+  for (const service of [FOREIGN, ...SERVICES]) {
+    const existing = subscriptionGroups.find(g => matchesService(g, service));
+    const group = selectableGroup(existing, service.label, groups, used);
+    if (!existing) {
+      group.proxies = unique([routes.foreign || catchall.name, ...baseChoices]);
+      if (providerNames.length) group.use = providerNames.slice();
+      group[EMPTY] = "REJECT";
+    }
+    routes[service.key] = group.name;
+  }
   const index = byName(groups);
   const policies = new Set([...names(nodes), ...index.keys()]);
   const isPass = p => ["pass", "pass-rule"].includes(String(p?.type).toLowerCase());
@@ -659,7 +721,7 @@ function main(input, profileName) {
   return {
     ...input,
     ...makeRules(source, policies, mayPass, target, mainGroup.name, stop,
-      netflix.name, serviceNames, adPolicies(originalGroups, proxies)),
+      netflix.name, serviceNames, adPolicies(originalGroups, proxies), routes),
     mode: "rule",
     "proxy-groups": [first, ...groups.filter(g => g !== first)],
     [APPLIED]: true

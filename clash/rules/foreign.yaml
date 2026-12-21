@@ -1,0 +1,13 @@
+# 国外域名。放在国内域名直连之后、国内 IP 直连之前。请将 🌐 国外网站 换成实际策略组名。
+rule-providers:
+  cv_route_foreign:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/geolocation-!cn.mrs
+    path: ./ruleset/cv-universal/foreign.mrs
+
+rules:
+  - RULE-SET,cv_route_foreign,🌐 国外网站
+  - AND,((NETWORK,udp),(RULE-SET,cv_route_foreign)),REJECT

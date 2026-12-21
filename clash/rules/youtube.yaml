@@ -1,0 +1,13 @@
+# YouTube 视频与相关资源。放在 Google 前面。请将 📺 YouTube 换成实际策略组名。
+rule-providers:
+  cv_route_youtube:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/youtube.mrs
+    path: ./ruleset/cv-universal/youtube.mrs
+
+rules:
+  - RULE-SET,cv_route_youtube,📺 YouTube
+  - AND,((NETWORK,udp),(RULE-SET,cv_route_youtube)),REJECT

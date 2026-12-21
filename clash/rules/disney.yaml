@@ -1,0 +1,13 @@
+# Disney+ 和迪士尼服务。请将 🏰 Disney+ 换成实际策略组名。
+rule-providers:
+  cv_route_disney:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/disney.mrs
+    path: ./ruleset/cv-universal/disney.mrs
+
+rules:
+  - RULE-SET,cv_route_disney,🏰 Disney+
+  - AND,((NETWORK,udp),(RULE-SET,cv_route_disney)),REJECT

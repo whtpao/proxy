@@ -4,10 +4,10 @@
 
 | 客户端 | 从这里开始 | 分流方式 |
 | --- | --- | --- |
-| Clash Verge Rev（Mihomo） | [覆写脚本](clash/override.js) · [按需选用的 YAML 片段](clash/rules/) | 保留订阅策略，单独处理 Netflix，补充直连和兜底规则 |
+| Clash Verge Rev（Mihomo） | [覆写脚本](clash/override.js) · [按需选用的 YAML 片段](clash/rules/) | Netflix、AI、YouTube 等服务可分别选节点，支持广告拦截和国内直连 |
 | Shadowrocket（小火箭） | [主配置](shadowrocket/shadowrocket.conf) | 国内和局域网直连，国外网站与奈飞可分别选节点 |
 
-**已在使用旧版？** 小火箭用户点一次「更新配置」。Clash 用户重新复制下方覆写脚本，或更新已采用的 YAML 片段中的规则地址。这样两端就会从本仓库读取最新规则。
+**升级 Clash 分流**时，重新复制下方脚本，或合并需要的 YAML 片段。只刷新规则集无法添加新策略组。此次更新不影响小火箭。
 
 ## Clash Verge Rev
 
@@ -17,13 +17,15 @@
 
 1. 备份已有覆写。将上方脚本的完整内容粘贴到 Clash Verge Rev 的 JavaScript 覆写编辑器，保存并启用。避免同时运行处理相同规则的脚本。
 2. 重新加载订阅并切换到「规则」模式。脚本沿用订阅中的节点、DNS、IPv6 和 TUN 设置，不会创建额外出口。
-3. 分别给 Netflix 和兜底组选择节点。脚本优先复用现有分组，缺少时创建 `🎬 Netflix` 和 `🐟 漏网之鱼`。
+3. 先给「漏网之鱼」选节点，再按需调整「国外网站」和具体服务。新建的「国外网站」默认跟随兜底组，新增的服务组默认跟随「国外网站」。Netflix 单独选择。已有同名组沿用订阅的候选。
 
-脚本优先识别 Netflix，保留订阅中的广告策略和明确拒绝规则。随后处理原订阅中兜底前的规则，再补充局域网、Apple、Microsoft、Steam 国区、国内游戏和中国大陆直连。剩余流量交给兜底组，默认排除直连选项。
+- **独立分组**包括 Netflix、AI（ChatGPT、Claude、Gemini 等共用一组）、YouTube、Google、GitHub、Telegram、TikTok、Instagram、Facebook、X（Twitter）和 Disney+。Netflix 和 Telegram 同时提供域名及 IP 规则。
+- **广告拦截**默认开启。若出现误拦截，可将脚本顶部的 `ENABLE_AD_BLOCK` 改为 `false`。订阅自带的拦截仍然有效。
+- **其他网站**依次匹配订阅规则、补充直连域名、国外域名集（`geolocation-!cn`）和国内 IP，剩余流量交给兜底组。
 
 ### 只使用部分规则
 
-如果只需要某几类规则，可跳过覆写脚本，从 [8 个 YAML 片段](clash/rules/) 中挑选。把 `rule-providers` 和 `sub-rules` 的子项并入配置中的同名字段，按顺序插入 `rules` 条目，并把策略组名换成自己的组名。片段不能单独作为订阅导入。
+如果只需要某几类规则，可跳过覆写脚本，从 [20 个 YAML 片段](clash/rules/) 中挑选。把 `rule-providers` 和 `sub-rules` 的子项并入配置中的同名字段，按顺序插入 `rules` 条目，并把策略组名换成自己的组名。片段不能单独作为订阅导入。
 
 各片段的插入位置、脚本开关和兜底行为见 [Clash 详细说明](clash/README.md)。
 
@@ -55,11 +57,11 @@ https://raw.githubusercontent.com/whtpao/proxy/main/shadowrocket/shadowrocket.co
 
 ### 仓库每天同步
 
-[GitHub Actions 工作流](.github/workflows/netflix.yml) 计划每天**北京时间 09:30**（UTC 01:30）启动，检查以下 13 份远程规则。实际启动时间可能因排队稍有延迟。
+[GitHub Actions 工作流](.github/workflows/netflix.yml) 计划每天**北京时间 09:30**（UTC 01:30）启动，检查以下 26 份远程规则。实际启动时间可能因排队稍有延迟。
 
 | 规则 | 数量 | 上游 |
 | --- | ---: | --- |
-| [Clash 域名和 IP 规则](clash/mrs/) | 10 | [MetaCubeX](https://github.com/MetaCubeX/meta-rules-dat/tree/meta/geo) 的 GeoSite 和 GeoIP 数据 |
+| [Clash 域名和 IP 规则](clash/mrs/) | 23 | [MetaCubeX](https://github.com/MetaCubeX/meta-rules-dat/tree/meta/geo) 的 GeoSite 和 GeoIP 数据 |
 | [小火箭直连和代理域名集](shadowrocket/domains/) | 2 | [Loyalsoldier/surge-rules](https://github.com/Loyalsoldier/surge-rules/tree/release) 的 `direct.txt` 和 `proxy.txt` |
 | [小火箭奈飞规则](shadowrocket/netflix/netflix.list) | 1 | [同步脚本](shadowrocket/netflix/sync.py) 合并 MetaCubeX 的 Netflix 域名、IPv4、IPv6 网段和补充域名 |
 

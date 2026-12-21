@@ -8,8 +8,12 @@ ROOT = Path(__file__).resolve().parents[2]
 META = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo"
 LOYAL = "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release"
 MRS = {
-    "geosite": ("netflix", "private", "apple", "microsoft", "steam@cn", "category-games@cn", "cn"),
-    "geoip": ("netflix", "private", "cn"),
+    "geosite": (
+        "netflix", "private", "apple", "microsoft", "steam@cn", "category-games@cn", "cn",
+        "category-ai-!cn", "youtube", "google", "github", "telegram", "tiktok", "instagram",
+        "facebook", "twitter", "disney", "category-ads-all", "geolocation-!cn",
+    ),
+    "geoip": ("netflix", "private", "cn", "telegram"),
 }
 DOMAINS = {"direct": {".cn", ".baidu.com", ".qq.com"}, "proxy": {".github.com", ".google.com"}}
 

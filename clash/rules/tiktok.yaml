@@ -1,0 +1,13 @@
+# TikTok。请将 🎵 TikTok 换成实际策略组名。
+rule-providers:
+  cv_route_tiktok:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/tiktok.mrs
+    path: ./ruleset/cv-universal/tiktok.mrs
+
+rules:
+  - RULE-SET,cv_route_tiktok,🎵 TikTok
+  - AND,((NETWORK,udp),(RULE-SET,cv_route_tiktok)),REJECT

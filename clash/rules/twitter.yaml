@@ -1,0 +1,13 @@
+# X（Twitter）。请将 🐦 X (Twitter) 换成实际策略组名。
+rule-providers:
+  cv_route_twitter:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/twitter.mrs
+    path: ./ruleset/cv-universal/twitter.mrs
+
+rules:
+  - RULE-SET,cv_route_twitter,🐦 X (Twitter)
+  - AND,((NETWORK,udp),(RULE-SET,cv_route_twitter)),REJECT

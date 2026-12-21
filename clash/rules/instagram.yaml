@@ -1,0 +1,13 @@
+# Instagram。请将 📷 Instagram 换成实际策略组名。
+rule-providers:
+  cv_route_instagram:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/instagram.mrs
+    path: ./ruleset/cv-universal/instagram.mrs
+
+rules:
+  - RULE-SET,cv_route_instagram,📷 Instagram
+  - AND,((NETWORK,udp),(RULE-SET,cv_route_instagram)),REJECT

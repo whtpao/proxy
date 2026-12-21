@@ -1,0 +1,13 @@
+# Google 服务。放在 AI、YouTube 和国内域名直连之后。请将 🔎 Google 换成实际策略组名。
+rule-providers:
+  cv_route_google:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/google.mrs
+    path: ./ruleset/cv-universal/google.mrs
+
+rules:
+  - RULE-SET,cv_route_google,🔎 Google
+  - AND,((NETWORK,udp),(RULE-SET,cv_route_google)),REJECT
