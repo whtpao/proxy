@@ -4,10 +4,10 @@
 
 | 客户端 | 从这里开始 | 分流方式 |
 | --- | --- | --- |
-| Clash Verge Rev（Mihomo） | [覆写脚本](clash/override.js) · [按需选用的 YAML 片段](clash/rules/) | Netflix、AI、YouTube 等服务可分别选节点，支持广告拦截和国内直连 |
+| Clash Verge Rev（Mihomo） | [覆写脚本](clash/override.js) · [按需选用的 YAML 片段](clash/rules/) | 默认统一切换节点，Netflix、AI 等服务也可单独指定出口 |
 | Shadowrocket（小火箭） | [主配置](shadowrocket/shadowrocket.conf) | 国内和局域网直连，国外网站与奈飞可分别选节点 |
 
-**升级 Clash 分流**时，重新复制下方脚本，或合并需要的 YAML 片段。只刷新规则集无法添加新策略组。此次更新不影响小火箭。
+**升级 Clash 分组**时，请重新复制下方覆写脚本并重新加载订阅。只刷新远程规则集不会改变分组。小火箭无需操作。
 
 ## Clash Verge Rev
 
@@ -17,7 +17,11 @@
 
 1. 备份已有覆写。将上方脚本的完整内容粘贴到 Clash Verge Rev 的 JavaScript 覆写编辑器，保存并启用。避免同时运行处理相同规则的脚本。
 2. 重新加载订阅并切换到「规则」模式。脚本沿用订阅中的节点、DNS、IPv6 和 TUN 设置，不会创建额外出口。
-3. 先给「漏网之鱼」选节点，再按需调整「国外网站」和具体服务。新建的「国外网站」默认跟随兜底组，新增的服务组默认跟随「国外网站」。Netflix 单独选择。已有同名组沿用订阅的候选。
+3. 在「代理」页找到第一个策略组「🚀 节点选择」。如果订阅已有「节点选择」「代理选择」或 `Proxy` 等主组，脚本会沿用原名。日常只需在这里切换节点。
+
+**统一切换**时，Netflix、AI 等 11 个服务组以及「国外网站」「漏网之鱼」默认都跟随主组。国内直连和广告拦截规则保持不变。
+
+**单独固定**时，在某个服务组里直接选择节点。例如给 AI 选美国节点，给 Netflix 选新加坡节点。之后切换主组时，这两组会保持原选择。要恢复跟随，在对应组里重新选「节点选择」即可。升级后如果客户端保留了旧选择，只需把想跟随的组切回主组一次。
 
 - **独立分组**包括 Netflix、AI（ChatGPT、Claude、Gemini 等共用一组）、YouTube、Google、GitHub、Telegram、TikTok、Instagram、Facebook、X（Twitter）和 Disney+。Netflix 和 Telegram 同时提供域名及 IP 规则。
 - **广告拦截**默认开启。若出现误拦截，可将脚本顶部的 `ENABLE_AD_BLOCK` 改为 `false`。订阅自带的拦截仍然有效。

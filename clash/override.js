@@ -82,8 +82,8 @@ function upstream(
   return found;
 }
 
-// 严格兜底只复制会改变行为的组；已有测速、故障转移组可以原样复用。
-function restrictFallback(groups, proxies, used, root) {
+// 统一入口和兜底都排除直连。只为需要过滤的下级组创建副本。
+function restrictFallback(groups, proxies, used, root, shared) {
   if (FOLLOW_SUBSCRIPTION_MATCH) return;
   const index = byName(groups);
   const targets = new Map([
@@ -91,6 +91,7 @@ function restrictFallback(groups, proxies, used, root) {
     ["REJECT-DROP", "REJECT-DROP"]
   ]);
   for (const p of proxies) if (!BYPASS_TYPES.includes(p.type.toLowerCase())) targets.set(p.name, p.name);
+  if (shared) targets.set(shared.name, shared.name);
   function resolve(n) {
     if (!targets.has(n) && index.has(n)) {
       targets.set(n, null); // 循环引用到此为止，其他分支照常参与。
@@ -168,11 +169,11 @@ function addVariant(groups, original, label, used) {
 
 const isNetflixLabel = value => /netflix|奈[飞飛]|[网網][飞飛]|(?:^|[^a-z0-9])(?:nf|nflx)(?:$|[^a-z0-9])/i.test(value);
 const isCatchall = g => /漏[网網]之[鱼魚]|兜底|未匹配|未命中|其[他它餘余]流量|最[终終]策略|^(?:其[他它]|final|match|catch[-_]?all|unmatched|others?|default|fallback)$/i.test(cleanName(g.name));
-// 保留服务组原来的候选，Netflix 在订阅组处理完成后补全。
+const isSelector = g => ["节点选择", "節點選擇", "代理选择", "代理選擇", "proxy", "proxies"].includes(cleanName(g.name));
 const isServiceGroup = g => isNetflixLabel(g.name) || matchesService(g, FOREIGN) ||
   SERVICES.some(service => matchesService(g, service));
 
-// 对已有自动组，保留自动策略为第一个选项，原组名继续作为规则入口。
+// 自动组保留为可单独选择的子策略，原组名继续作为规则入口。
 function selectableGroup(existing, label, groups, used) {
   if (!existing) {
     const group = select(freeName(label, used), []);
@@ -611,7 +612,6 @@ function makeRules(src, guarded, mayPass, target, downloadProxy, stop, netflix, 
 function main(input, profileName) {
   if (!input || typeof input !== "object") throw new Error("订阅配置无效。");
   if (input[APPLIED] === true) return input;
-  const profile = profileName || "";
   const proxies = list(input.proxies);
   const providers = input["proxy-providers"] || {};
   const providerNames = Object.keys(providers);
@@ -635,74 +635,92 @@ function main(input, profileName) {
   let fallbackGroup = originalMatchGroup && dedicated(originalMatchGroup) ? originalMatchGroup : subscriptionGroups.find(dedicated);
   // 自定义名字只在该组专用于 MATCH、且不是通用节点选择器时识别为兜底组。
   if (!fallbackGroup && originalMatchGroup && !isServiceGroup(originalMatchGroup) &&
-      !["节点选择", "代理选择", "proxy", "proxies"].includes(cleanName(original)) &&
+      !isSelector(originalMatchGroup) &&
       !pointsTo(subscriptionGroups, original) && !proxies.some(p => p["dialer-proxy"] === original)) {
     const elsewhere = r => typeof r === "string" && ruleTarget(r).policy === original;
     if (!incoming.slice(0, stop).some(elsewhere) && !Object.values(source.subRules).some(rs => list(rs).some(elsewhere)))
       fallbackGroup = originalMatchGroup;
   }
 
-  const selectable = subscriptionGroups.filter(g =>
-    g.type === "select" && !isServiceGroup(g) && !isCatchall(g) && g !== fallbackGroup);
-  const reachable = upstream(groups, nodes, providers, [], { blocked: BUILTINS });
-  const menus = selectable.filter(g => reachable.has(g.name));
-  const selector = menus.find(g => ["节点选择", "代理选择", "proxy", "proxies"].includes(cleanName(g.name)));
-
-  let mainGroup = menus.find(g => g.name === original) || menus.find(g => g.name === profile) || selector;
-  if (!menus.length) {
-    const choices = independentChainNames(ordinaryNodes, originalGroups, [fallbackGroup?.name]);
-    mainGroup = select(freeName("节点选择", used), choices.length ? choices : ["REJECT"], { [EMPTY]: "REJECT" });
-    if (providerNames.length) {
-      mainGroup.use = providerNames.slice();
-      if (!choices.length) mainGroup.proxies = [];
-    }
-    groups.push(mainGroup);
-  } else if (!mainGroup) {
-    const refs = new Map();
-    for (const g of groups) for (const n of unique(list(g.proxies))) refs.set(n, (refs.get(n) || 0) + 1);
-    mainGroup = menus.reduce((best, g) => ((refs.get(g.name) || 0) > (refs.get(best.name) || 0) ? g : best));
-  }
-
-  const originalIndex = byName(groups);
+  // 只有一个总开关。地区组、广告组和其他订阅专用组不能充当总开关。
+  const selector = subscriptionGroups.find(g => cleanName(g.name) === "节点选择") ||
+    subscriptionGroups.find(isSelector);
+  const mainGroup = selectableGroup(selector, "🚀 节点选择", groups, used);
+  const originalIndex = byName(subscriptionGroups);
   const netflixGroups = originalGroups.filter(g => isNetflixLabel(g.name));
   const serviceNames = new Set(names(netflixGroups));
   const netflixOriginal = netflixGroups.find(g => /^(?:netflix|奈[飞飛]|[网網][飞飛]|nf|nflx)$/i.test(cleanName(g.name))) || netflixGroups[0];
   const netflix = selectableGroup(originalIndex.get(netflixOriginal?.name), "🎬 Netflix", groups, used);
-  const baseChoices = independentChainNames(ordinaryNodes, originalGroups, [netflix.name, fallbackGroup?.name]);
-  // 复用已有订阅的动态筛选。额外候选只引用实际节点，避免服务菜单之间互相指向。
-  netflix.proxies = unique(list(netflix.proxies).concat(baseChoices));
-  if (!dynamic(netflix) && providerNames.length) netflix.use = providerNames.slice();
-  if (!netflix.proxies.length && !dynamic(netflix)) netflix.proxies.push("REJECT");
-  if (!netflix[EMPTY]) netflix[EMPTY] = "REJECT";
-
-  const existing = fallbackGroup;
-  const catchall = selectableGroup(existing, "🐟 漏网之鱼", groups, used);
-  const oldChoices = list(catchall.proxies);
-  const validOriginal = original && (originalIndex.has(original) || proxies.some(p => p.name === original) || BUILTINS.includes(original));
-  const separateMatch = FOLLOW_SUBSCRIPTION_MATCH && validOriginal && original !== catchall.name &&
-    (original === "GLOBAL" || (existing && originalIndex.has(original)));
-  const preferOriginal = validOriginal && original !== catchall.name && !separateMatch &&
-    (!existing || FOLLOW_SUBSCRIPTION_MATCH || ["REJECT", "REJECT-DROP"].includes(original));
-  const initial = preferOriginal ? [original] : [];
-  if (preferOriginal) catchall[DEFAULT] = original;
-  // 已有组沿用原候选；新建组可沿用订阅原 MATCH，亦可独立选择节点。
-  if (!existing) initial.push(mainGroup.name);
-  catchall.proxies = unique(initial.concat(oldChoices, baseChoices));
-  if (!catchall[EMPTY]) catchall[EMPTY] = "REJECT";
-  restrictFallback(groups, proxies, used, catchall);
-  const target = separateMatch ? original : catchall.name;
-  // 新组只引用已有组和独立节点。复用订阅组时保留其候选、默认选择和筛选条件。
+  const catchall = selectableGroup(fallbackGroup, "🐟 漏网之鱼", groups, used);
   const routes = {};
+  const followers = [netflix, catchall];
   for (const service of [FOREIGN, ...SERVICES]) {
     const existing = subscriptionGroups.find(g => matchesService(g, service));
     const group = selectableGroup(existing, service.label, groups, used);
-    if (!existing) {
-      group.proxies = unique([routes.foreign || catchall.name, ...baseChoices]);
-      if (providerNames.length) group.use = providerNames.slice();
-      group[EMPTY] = "REJECT";
-    }
+    followers.push(group);
     routes[service.key] = group.name;
   }
+
+  // 不把依赖服务组的选项接回总入口，包括间接引用和节点的 dialer-proxy。
+  const protectedNames = [mainGroup.name, ...names(followers)];
+  const baseChoices = independentChainNames(ordinaryNodes, originalGroups, protectedNames);
+  const independent = new Set(baseChoices);
+  const unsafeNodes = ordinaryNodes.filter(p => !independent.has(p.name));
+  const blocked = upstream(groups, unsafeNodes, {}, protectedNames);
+  const dependent = upstream(groups, unsafeNodes, providers, protectedNames, {
+    allow: p => blocked.has(p.override?.["dialer-proxy"]) ||
+      list(p.payload).some(node => blocked.has(node["dialer-proxy"]))
+  });
+  const safeProviders = providerNames.filter(key => !dependent.has(providers[key]));
+  const automatic = names(subscriptionGroups.filter(g =>
+    ["url-test", "fallback"].includes(g.type) && !dependent.has(g.name) &&
+    !isServiceGroup(g) && !isCatchall(g) && !adLabel(g.name)));
+  // 筛选条件可能把「节点选择」或手选节点也过滤掉。保留原筛选组作为可选子策略。
+  function expand(group, first, choices) {
+    if (unsafeNodes.length && allNodes(group)) {
+      delete group["include-all"];
+      delete group["include-all-proxies"];
+      choices = unique(choices.concat(baseChoices));
+    }
+    if (safeProviders.length !== providerNames.length) {
+      delete group["include-all"];
+      delete group["include-all-providers"];
+      if (group.use) group.use = group.use.filter(key => safeProviders.includes(key));
+    }
+    if (group.filter || group["exclude-filter"] || group["exclude-type"]) {
+      if (choices.length || dynamic(group)) {
+        const filtered = addVariant(groups, group, "订阅筛选", used);
+        filtered.proxies = choices;
+        if (dependent.has(filtered[EMPTY])) filtered[EMPTY] = "REJECT";
+        choices = [filtered.name];
+      }
+      for (const key of ["filter", "exclude-filter", "exclude-type", "include-all",
+        "include-all-proxies", "include-all-providers", "use"]) delete group[key];
+    }
+    group.proxies = unique([...(first ? [first] : []), ...choices, ...automatic, ...baseChoices]);
+    if (safeProviders.length && !allProviders(group)) group.use = safeProviders.slice();
+    if (!group.proxies.length && !dynamic(group)) group.proxies.push("REJECT");
+    group[EMPTY] = "REJECT";
+    if (first) group[DEFAULT] = first;
+    else if (dependent.has(group[DEFAULT])) delete group[DEFAULT];
+  }
+  expand(mainGroup, null, list(mainGroup.proxies).filter(n => !dependent.has(n)));
+  // 只过滤一次主组，避免兜底另建一份有独立选择状态的「节点选择」。
+  restrictFallback(groups, proxies, used, mainGroup);
+  for (const group of followers) {
+    const choices = list(group.proxies);
+    expand(group, mainGroup.name, group === catchall ? choices.filter(n => !dependent.has(n)) : choices);
+  }
+
+  const validOriginal = original && (originalIndex.has(original) || proxies.some(p => p.name === original) || BUILTINS.includes(original));
+  const separateMatch = FOLLOW_SUBSCRIPTION_MATCH && validOriginal && original !== catchall.name &&
+    (original === "GLOBAL" || (fallbackGroup && originalIndex.has(original)));
+  if (FOLLOW_SUBSCRIPTION_MATCH && validOriginal && original !== catchall.name && !separateMatch) {
+    catchall.proxies = unique([original, ...catchall.proxies]);
+    catchall[DEFAULT] = original;
+  }
+  restrictFallback(groups, proxies, used, catchall, mainGroup);
+  const target = separateMatch ? original : catchall.name;
   const index = byName(groups);
   const policies = new Set([...names(nodes), ...index.keys()]);
   const isPass = p => ["pass", "pass-rule"].includes(String(p?.type).toLowerCase());
@@ -717,13 +735,12 @@ function main(input, profileName) {
   );
   for (const policy of mayPass) policies.delete(policy);
 
-  const first = selector || mainGroup;
   return {
     ...input,
     ...makeRules(source, policies, mayPass, target, mainGroup.name, stop,
       netflix.name, serviceNames, adPolicies(originalGroups, proxies), routes),
     mode: "rule",
-    "proxy-groups": [first, ...groups.filter(g => g !== first)],
+    "proxy-groups": [mainGroup, ...groups.filter(g => g !== mainGroup)],
     [APPLIED]: true
   };
 }
