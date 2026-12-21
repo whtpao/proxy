@@ -5,14 +5,14 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
-    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/cn.mrs
     path: ./ruleset/cv-universal/cn-domain.mrs
   cv_route_cn-ip:
     type: http
     behavior: ipcidr
     format: mrs
     interval: 86400
-    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geoip/cn.mrs
     path: ./ruleset/cv-universal/cn-ip.mrs
 
 rules:

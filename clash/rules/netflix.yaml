@@ -5,14 +5,14 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
-    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/netflix.mrs
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/netflix.mrs
     path: ./ruleset/cv-universal/netflix-domain.mrs
   cv_route_netflix-ip:
     type: http
     behavior: ipcidr
     format: mrs
     interval: 86400
-    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/netflix.mrs
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geoip/netflix.mrs
     path: ./ruleset/cv-universal/netflix-ip.mrs
 
 sub-rules:

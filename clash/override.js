@@ -9,7 +9,7 @@ const BYPASS_TYPES = ["direct", "pass", "pass-rule", "compatible", "dns"];
 const NON_PROXY = [...BYPASS_TYPES, "reject", "reject-drop"];
 const INFO =
   /剩余流量|剩餘流量|距离下次重置|距離下次重置|套餐到期|订阅到期|訂閱到期|到期时间|到期時間|流量重置|导航页|導航頁|官网地址|官網地址|(?:全红|全紅|全部超时|全部超時).{0,6}(?:更新|刷新)(?:订阅|訂閱)|Traffic Remaining|Expire Date/i;
-const BASE = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/";
+const BASE = "https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/";
 
 
 const list = value => (Array.isArray(value) ? value : []);

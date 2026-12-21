@@ -5,7 +5,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
-    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/microsoft.mrs
+    url: https://raw.githubusercontent.com/whtpao/proxy/main/clash/mrs/geosite/microsoft.mrs
     path: ./ruleset/cv-universal/microsoft.mrs
 
 rules:

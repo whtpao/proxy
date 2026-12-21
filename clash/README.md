@@ -40,4 +40,4 @@
 
 ## 规则来源与更新
 
-10 个远程规则集来自 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat/tree/meta/geo)。客户端按 `interval: 86400` 每 24 小时检查 MRS 规则集。脚本和 YAML 片段各自引用上游，更新其中一份不会改写另一份。手动粘贴的脚本或片段需要自行同步版本。
+10 个远程规则集来自 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat/tree/meta/geo)。[仓库工作流](../.github/workflows/netflix.yml) 计划每天北京时间 09:30 同步到 [mrs/](mrs/)。脚本和 YAML 片段都从本仓库读取规则，Mihomo 按 `interval: 86400` 每 24 小时检查一次。手动粘贴的脚本或片段需要自行同步版本。
