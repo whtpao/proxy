@@ -1,6 +1,15 @@
 # Clash 分流规则
 
-先导入自己的机场订阅。使用生成的脚本可以统一管理分组，只需要部分规则时可手动合并 YAML 片段。两种方式选一种，避免叠加同类覆写。
+先添加自己的节点或机场订阅。Project Clash 可以直接选用规则库方案。也可用覆写脚本，或按需手动合并 YAML 片段。三种方式选一种。
+
+## Project Clash 规则库方案
+
+[下载 rule-scheme.yaml](https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/rule-scheme.yaml) 后，从「配置 → 规则库」导入 Clash YAML 规则方案。也可以在添加配置时用该链接导入，在配置的「规则方案」中选择对应来源。选择自己的节点来源，停用同类覆写，切换到规则模式，再执行「检查配置」。详见 [Mac 使用指南](https://clash.md/zh/guide/macos) 和 [iPhone 使用指南](https://clash.md/zh/guide/ios)。
+
+- **选节点**。方案使用 [include-all](https://clash.md/zh/guide/config/proxy-groups) 引入所选来源的节点和代理集合。主组和其他 13 组均可选节点，其他组默认跟随「🚀 节点选择」。节点名称应唯一。方案不写入节点、机场地址、凭据、DNS 或 TUN 设置。
+- **本地链式代理**。在「代理」中创建链式代理，前置选择机场节点，出口选择节点库里的住宅节点。选用建好的链路。前置不要引用包含出口自身的组，以免产生循环。方案不会自动创建旧版私人脚本里的前置选择组。参见[官方说明](https://clash.md/zh/guide/proxy-chain)。
+- **分流与更新**。规则顺序与下方脚本的默认分流一致，已展开子规则以便在规则库查看。内置备用规则随方案文件更新。远程 [MRS 规则集](https://clash.md/zh/guide/config/rule-providers) 请求间隔为 24 小时，部分资源更新后需重新激活配置。只导入本地文件时，修改组名或匹配顺序后需重新导入新版方案。
+- **生成方式**。从公开模板读取 `ENABLE_CUSTOM_RULES` 和 `ENABLE_AD_BLOCK`，其余订阅、IPv6 和合并选项仅用于 JS。模板和开关变更时由同一工作流更新两个文件。本地可在仓库根目录运行 `node .github/scripts/build_scheme.cjs` 重新生成。
 
 ## 方式一 · 使用覆写脚本
 

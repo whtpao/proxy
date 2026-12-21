@@ -8,6 +8,8 @@ on:
       - 'clash/settings.json'
       - 'clash/template.js'
       - 'clash/override.js'
+      - 'clash/rule-scheme.yaml'
+      - '.github/scripts/build_scheme.cjs'
       - '.github/scripts/build_clash.py'
       - '.github/scripts/test_clash.cjs'
       - '.github/workflows/clash.yml'
@@ -33,15 +35,17 @@ jobs:
         run: python3 .github/scripts/build_clash.py
       - name: Test the generated script with sample profiles
         run: node .github/scripts/test_clash.cjs
-      - name: Publish only a changed override
+      - name: Generate the Project Clash rule scheme without subscription data
+        run: node .github/scripts/build_scheme.cjs
+      - name: Publish changed Clash files
         run: |
-          git add -- clash/override.js
+          git add -- clash/override.js clash/rule-scheme.yaml
           if git diff --cached --quiet; then
-            echo "The published script is up to date."
+            echo "The published Clash files are up to date."
             exit 0
           fi
           git diff --cached --check
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Rebuild Clash override from settings and template' -- clash/override.js
+          git commit -m 'Rebuild Clash override and rule scheme' -- clash/override.js clash/rule-scheme.yaml
           git push origin HEAD:main
