@@ -3,6 +3,7 @@
 # 在空分类下添加时，把 [] 换成换行缩进的列表。请勿填写订阅或凭据。
 direct:
   - +.getui.com
+  - +.getui.net
   - +.gepush.com
   - +.fengkongbao.com
   - +.ishumei.com
