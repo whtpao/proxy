@@ -1,2 +1,3 @@
 # Generated from clash/custom.yaml
++.miaozhen.com
 +.ubixioe.com

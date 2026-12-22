@@ -7,3 +7,4 @@
 +.ishumei.com
 +.portal101.cn
 +.rumt-zh.com
++.snssdk.com
