@@ -10,9 +10,11 @@ direct:
   - +.fengkongcloud.com
   - +.portal101.cn
   - +.rumt-zh.com
+  - +.snssdk.com
 
 ads:
   - +.ubixioe.com
+  - +.miaozhen.com
 # 跳过公共广告规则并继续分流。即使上级域名命中公共广告集，也可单独放行子域名。
 exclude-ads: []
 
