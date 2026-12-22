@@ -909,7 +909,7 @@ function makeRules(src, guarded, mayPass, target, downloadProxy, netflix, servic
   for (const [name, provider] of Object.entries(sets)) {
     occupied.add(name);
     const path = String(provider?.path || "").replace(/^\.\//, "");
-    if (path.startsWith(root) && path.endsWith(".mrs")) occupied.add(prefix + path.slice(root.length, -4));
+    if (path.startsWith(root) && /\.(mrs|txt)$/.test(path)) occupied.add(prefix + path.slice(root.length, -4));
   }
   function remoteSet(key, file, ip) {
     const url = BASE + (ip ? "geoip/" : "geosite/") + file + ".mrs";
@@ -1114,6 +1114,37 @@ function makeRules(src, guarded, mayPass, target, downloadProxy, netflix, servic
     return view;
   }
 
+  // MRS 合并后无法区分来源。先按 custom.yaml 的独立清单匹配，再执行原规则。
+  function customSet(key) {
+    const ip = key.endsWith("-ip");
+    const name = freeName(prefix + "priority-" + key, occupied, true);
+    sets[name] = {
+      type: "http", behavior: ip ? "ipcidr" : "domain", format: "text",
+      interval: 43200, proxy: downloadProxy,
+      url: BASE.replace(/mrs\/$/, "priority/") + key + ".txt",
+      path: "./" + root + name.slice(prefix.length) + ".txt"
+    };
+    const test = "RULE-SET," + name;
+    return ip ? "AND,(" + noHost + ",(" + test + ",no-resolve))" : test;
+  }
+  function prefer(key, policy) {
+    const test = customSet(key);
+    rules.push(test + "," + policy);
+    // 不支持 UDP 时不能回落到后面的直连规则。
+    if (policy !== "DIRECT" && policy !== "REJECT") rules.push(test + ",REJECT");
+  }
+  if (ENABLE_AD_BLOCK) prefer("ads", "REJECT");
+  prefer("netflix", netflix);
+  prefer("github", routes.github);
+  for (const { key } of SERVICES) if (key !== "github") prefer(key, routes[key]);
+  prefer("proxy", routes.foreign);
+  if (ENABLE_CUSTOM_RULES) {
+    for (const key of ["apple", "microsoft", "direct"]) prefer(key, "DIRECT");
+  }
+  prefer("netflix-ip", netflix);
+  prefer("telegram-ip", routes.telegram);
+  if (ENABLE_CUSTOM_RULES) prefer("direct-ip", "DIRECT");
+
   const entries = prepare(src.rules);
   const priority = priorityViews(entries, true);
   const subscriptionAds = [];
@@ -1128,7 +1159,7 @@ function makeRules(src, guarded, mayPass, target, downloadProxy, netflix, servic
   if (ENABLE_AD_BLOCK) {
     const ads = remoteSet("ads", "category-ads-all", false);
     // 上游也收录了 Instagram 的 Graph API，保留给 Instagram 分组。
-    rules.push("AND,((RULE-SET," + ads + "),(NOT,((DOMAIN-SUFFIX,graph.instagram.com))),(NOT,((DOMAIN-SUFFIX,graph-fallback.instagram.com)))),REJECT");
+    rules.push("AND,((RULE-SET," + ads + "),(NOT,((" + customSet("exclude-ads") + "))),(NOT,((DOMAIN-SUFFIX,graph.instagram.com))),(NOT,((DOMAIN-SUFFIX,graph-fallback.instagram.com)))),REJECT");
   }
 
   if (ENABLE_CUSTOM_RULES) {

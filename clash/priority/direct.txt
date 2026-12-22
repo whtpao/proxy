@@ -1,0 +1,8 @@
+# Generated from clash/custom.yaml
++.fengkongbao.com
++.fengkongcloud.com
++.gepush.com
++.getui.com
++.ishumei.com
++.portal101.cn
++.rumt-zh.com

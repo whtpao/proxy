@@ -11,6 +11,7 @@ on:
       - 'shadowrocket/netflix/sync.py'
       - '.github/scripts/sync_rules.py'
       - '.github/scripts/custom_rules.py'
+      - '.github/scripts/test_custom.py'
       - 'clash/custom.yaml'
 
 permissions:
@@ -45,6 +46,7 @@ jobs:
         env:
           MIHOMO: ${{ runner.temp }}/mihomo
         run: |
+          python3 .github/scripts/test_custom.py
           if [[ "$GITHUB_EVENT_NAME" == push ]] && git diff --quiet HEAD^ HEAD -- shadowrocket/; then
             python3 .github/scripts/sync_rules.py --clash-only
           else
@@ -52,7 +54,7 @@ jobs:
           fi
       - name: Publish changed rules together
         run: |
-          git add -- clash/mrs/geosite/*.mrs clash/mrs/geoip/*.mrs \
+          git add -- clash/priority/*.txt clash/mrs/geosite/*.mrs clash/mrs/geoip/*.mrs \
             shadowrocket/domains/{direct,proxy}.txt shadowrocket/netflix/netflix.list
           if git diff --cached --quiet; then
             echo "No changes to publish."

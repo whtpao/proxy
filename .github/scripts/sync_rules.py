@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 import zstandard
-from custom_rules import TARGETS, merge, read_custom
+from custom_rules import TARGETS, merge, priority_files, read_custom
 
 ROOT = Path(__file__).resolve().parents[2]
 META = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo"
@@ -42,7 +42,8 @@ def domain_count(data, name):
 
 def sync(clash_only=False):
     custom = read_custom(ROOT / "clash/custom.yaml")
-    pending = {}
+    pending = {ROOT / "clash/priority" / name: data
+               for name, data in priority_files(custom).items()}
 
     def collect(path, url, count, category=None):
         data = fetch(url)

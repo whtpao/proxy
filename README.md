@@ -18,9 +18,11 @@
 
 只需编辑 [clash/custom.yaml](clash/custom.yaml)。原直连白名单已迁入 `direct`，`ads` 中的 `+.ubixioe.com` 匹配主域名及所有子域名。通用海外域名填在 `proxy`，GitHub 填在 `github`。详见 [23 个分类与填写示例](clash/README.md#自定义规则)。
 
-提交到 `main` 后，[同步工作流](https://github.com/whtpao/proxy-config/actions/workflows/netflix.yml) 会立即排队，重新合并上游与自定义规则。等任务成功后，在客户端手动刷新对应规则集即可验证，也可以等客户端每 12 小时自动检查。仓库每天北京时间 09:30 仍会同步上游。小火箭配置独立更新。
+**自定义规则优先于公共规则和本地快照。** 例如把 `video.example.com` 写入 `proxy`，即使国内白名单包含 `+.example.com`，也会让这个子域名走代理，其他子域名仍按原规则匹配。精简版将 `proxy` 交给「海外保护」，公开完整版交给「国外网站」。`exclude-ads` 只跳过公共广告拦截，后续仍按正常规则分流。
 
-旧本地脚本如仍引用 `custom-direct.txt`，请先替换为新版并重新加载一次。以后在已有分类中增删条目无需重导脚本。新增策略组或改变匹配顺序需要调整配置。
+提交到 `main` 后，[同步工作流](https://github.com/whtpao/proxy-config/actions/workflows/netflix.yml) 会立即排队，生成[自定义优先清单](clash/priority/)并更新合并后的 MRS。等任务成功后，在客户端手动刷新全部规则集即可验证，也可以等客户端每 12 小时自动检查。仓库每天北京时间 09:30 仍会同步上游。小火箭配置独立更新。
+
+**首次升级**请在 Mac 和 iPhone 分别重新导入新版脚本或规则方案一次，使用规则模式。旧版只刷新 MRS 无法获得优先匹配能力。以后在已有分类中增删条目无需重导脚本。新增策略组或改变匹配顺序需要调整配置。
 
 ### Project Clash 规则库
 
@@ -57,6 +59,8 @@ https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/override.js
 
 **单独固定**时，在某个服务组里直接选择节点。例如给 AI 选美国节点，给 Netflix 选新加坡节点。之后切换主组时，这两组会保持原选择。要恢复跟随，在对应组里重新选「节点选择」即可。升级后如果客户端保留了旧选择，只需把想跟随的组切回主组一次。
 
+以下默认分流适用于未命中自定义策略的请求。
+
 - **独立分组**包括 Netflix、AI（ChatGPT、Claude、Gemini 等共用一组）、YouTube、Google、GitHub、Telegram、TikTok、Instagram、Facebook、X（Twitter）和 Disney+。Netflix 和 Telegram 同时提供域名及 IP 规则。
 - **广告拦截**默认开启。若出现误拦截，可在 [settings.json](clash/settings.json) 中把 `ENABLE_AD_BLOCK` 改为 `false`。保留机场规则时，机场自带的拦截仍然有效。
 - **国内 AI 直连**优先于海外 AI 分组。Kimi、通义千问、MiniMax、DeepSeek、Qoder 的指定域名及子域名直接连接。完整名单见 [AI 规则](clash/rules/ai.yaml)。
@@ -66,7 +70,7 @@ https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/override.js
 
 ### 只使用部分规则
 
-如果只需要某几类规则，可跳过覆写脚本，从 [20 个 YAML 片段](clash/rules/) 中挑选。把 `rule-providers` 和 `sub-rules` 的子项并入配置中的同名字段，按顺序插入 `rules` 条目，并把策略组名换成自己的组名。片段不能单独作为订阅导入。
+单独使用片段时按手动插入顺序匹配，完整的自定义优先逻辑见覆写脚本和规则方案。如果只需要某几类规则，可跳过覆写脚本，从 [20 个 YAML 片段](clash/rules/) 中挑选。把 `rule-providers` 和 `sub-rules` 的子项并入配置中的同名字段，按顺序插入 `rules` 条目，并把策略组名换成自己的组名。片段不能单独作为订阅导入。
 
 各片段的插入位置、脚本开关和兜底行为见 [Clash 详细说明](clash/README.md)。
 
@@ -104,7 +108,7 @@ https://raw.githubusercontent.com/whtpao/proxy-config/main/shadowrocket/shadowro
 
 ### 仓库每天同步
 
-[GitHub Actions 工作流](.github/workflows/netflix.yml) 计划每天**北京时间 09:30**（UTC 01:30）启动，检查以下 26 份远程规则。实际启动时间可能因排队稍有延迟。
+[GitHub Actions 工作流](.github/workflows/netflix.yml) 计划每天**北京时间 09:30**（UTC 01:30）启动，检查以下 26 份上游规则，同时从 `clash/custom.yaml` 生成优先清单。实际启动时间可能因排队稍有延迟。
 
 | 规则 | 数量 | 上游 |
 | --- | ---: | --- |
@@ -122,7 +126,7 @@ https://raw.githubusercontent.com/whtpao/proxy-config/main/shadowrocket/shadowro
 
 - **规则库方案**通过配置链接导入时，在客户端更新对应来源并检查规则方案。通过文件导入时，策略组和规则顺序变化后需重新导入。远程规则集按自身间隔更新。
 - **Clash 脚本**生成后，Project Clash 在覆写库更新链接导入的脚本，Clash Verge Rev 重新复制原文、保存并加载订阅。只刷新 MRS 文件不会更新开关。
-- **Clash 规则数据**按 `interval: 43200` 每 12 小时检查一次 MRS 文件。手动合并的 YAML 片段有改动时需重新复制。
+- **Clash 规则数据**按 `interval: 43200` 每 12 小时检查一次优先清单和 MRS 文件。手动合并的 YAML 片段有改动时需重新复制。
 - **小火箭只刷新规则集**时，在「配置」页点当前文件，选择「编译配置」或「使用配置」。点文件旁的 ⓘ →「规则集 URL」可检查三个文件是否下载成功。
 - **小火箭更新主配置**时，点「更新配置」。仓库版本会覆盖本地修改，请先备份自定义内容。
 - **小火箭自动刷新**可在「设置」→「配置」开启「自动后台更新」，建议间隔设为 1 天。iOS 还需在「设置」→「通用」→「后台 App 刷新」允许小火箭后台刷新。远程主配置也会随之更新，详见 [使用手册](https://github.com/LOWERTOP/Shadowrocket/wiki)。

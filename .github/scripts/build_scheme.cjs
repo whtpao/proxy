@@ -76,11 +76,12 @@ for (const [key, p] of Object.entries(sets)) {
     for (const item of p.payload) output.push("      - " + quote(item));
   } else {
     assert.equal(p.type, "http");
-    assert.equal(p.format, "mrs");
+    const priority = key.startsWith("cv_route_priority-");
+    assert.equal(p.format, priority ? "text" : "mrs");
     assert.equal(p.proxy, main);
     const prefix = "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/";
-    assert(p.url.startsWith(prefix + "mrs/") && fs.existsSync(path.join(base, p.url.slice(prefix.length))));
-    output.push("    format: mrs", "    url: " + quote(p.url), "    path: " + quote(p.path),
+    assert(p.url.startsWith(prefix + (priority ? "priority/" : "mrs/")) && fs.existsSync(path.join(base, p.url.slice(prefix.length))));
+    output.push("    format: " + p.format, "    url: " + quote(p.url), "    path: " + quote(p.path),
       "    interval: " + p.interval, "    proxy: " + quote(main));
   }
 }

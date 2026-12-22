@@ -77,6 +77,10 @@ def merge(data, category, custom):
         convert("mrs", "source.mrs", "source.txt")
         original = set((folder / "source.txt").read_text().splitlines())
         combined = (original - exclusions) | additions
+        if behavior == "domain":
+            # Mihomo stores +.host together with the exact host. Canonicalize
+            # only the merged copy. The priority file retains the user's scope.
+            combined -= {rule[2:] for rule in combined if rule.startswith("+.")}
         if not original or not combined:
             raise ValueError(f"{category}: empty rule set")
         if combined == original:
@@ -96,3 +100,23 @@ def merge(data, category, custom):
             if ranges(restored) != ranges(combined):
                 raise ValueError(f"{category}: IP round trip failed")
         return (folder / "output.mrs").read_bytes()
+
+
+def priority_files(custom):
+    """Keep custom provenance separate. The merged MRS alone cannot express priority."""
+    groups = {key: set(custom.get(key, ())) for key in (*TARGETS, "exclude-ads")}
+    # These categories share DIRECT in both profiles.
+    for key in ("private", "games-cn", "steam-cn"):
+        groups["direct"].update(groups.pop(key))
+    groups["direct-ip"].update(groups.pop("private-ip"))
+    # The compact profiles have a single overseas selector instead of service groups.
+    groups["overseas"] = set().union(*(groups[key] for key in (
+        "proxy", "ai", "youtube", "google", "telegram", "tiktok", "instagram",
+        "facebook", "twitter", "disney",
+    )))
+    # Always publish the complete set of paths, even after deleting the last entry.
+    return {
+        name + ".txt": ("# Generated from clash/custom.yaml\n"
+                       + "".join(value + "\n" for value in sorted(values))).encode("ascii")
+        for name, values in groups.items()
+    }

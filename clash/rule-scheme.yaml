@@ -299,12 +299,172 @@ rule-providers:
     path: "./ruleset/cv-universal/netflix-ip.mrs"
     interval: 43200
     proxy: "🚀 节点选择"
+  cv_route_priority-ads:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/ads.txt"
+    path: "./ruleset/cv-universal/priority-ads.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-netflix:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/netflix.txt"
+    path: "./ruleset/cv-universal/priority-netflix.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-github:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/github.txt"
+    path: "./ruleset/cv-universal/priority-github.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-ai:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/ai.txt"
+    path: "./ruleset/cv-universal/priority-ai.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-youtube:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/youtube.txt"
+    path: "./ruleset/cv-universal/priority-youtube.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-google:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/google.txt"
+    path: "./ruleset/cv-universal/priority-google.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-telegram:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/telegram.txt"
+    path: "./ruleset/cv-universal/priority-telegram.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-tiktok:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/tiktok.txt"
+    path: "./ruleset/cv-universal/priority-tiktok.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-instagram:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/instagram.txt"
+    path: "./ruleset/cv-universal/priority-instagram.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-facebook:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/facebook.txt"
+    path: "./ruleset/cv-universal/priority-facebook.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-twitter:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/twitter.txt"
+    path: "./ruleset/cv-universal/priority-twitter.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-disney:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/disney.txt"
+    path: "./ruleset/cv-universal/priority-disney.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-proxy:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/proxy.txt"
+    path: "./ruleset/cv-universal/priority-proxy.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-apple:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/apple.txt"
+    path: "./ruleset/cv-universal/priority-apple.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-microsoft:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/microsoft.txt"
+    path: "./ruleset/cv-universal/priority-microsoft.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-direct:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/direct.txt"
+    path: "./ruleset/cv-universal/priority-direct.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-netflix-ip:
+    type: http
+    behavior: ipcidr
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/netflix-ip.txt"
+    path: "./ruleset/cv-universal/priority-netflix-ip.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-telegram-ip:
+    type: http
+    behavior: ipcidr
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/telegram-ip.txt"
+    path: "./ruleset/cv-universal/priority-telegram-ip.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-direct-ip:
+    type: http
+    behavior: ipcidr
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/direct-ip.txt"
+    path: "./ruleset/cv-universal/priority-direct-ip.txt"
+    interval: 43200
+    proxy: "🚀 节点选择"
   cv_route_ads:
     type: http
     behavior: domain
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/category-ads-all.mrs"
     path: "./ruleset/cv-universal/ads.mrs"
+    interval: 43200
+    proxy: "🚀 节点选择"
+  cv_route_priority-exclude-ads:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/priority/exclude-ads.txt"
+    path: "./ruleset/cv-universal/priority-exclude-ads.txt"
     interval: 43200
     proxy: "🚀 节点选择"
   cv_route_private-domain:
@@ -2855,9 +3015,42 @@ rule-providers:
     proxy: "🚀 节点选择"
 
 rules:
+  - "RULE-SET,cv_route_priority-ads,REJECT"
+  - "RULE-SET,cv_route_priority-netflix,🎬 Netflix"
+  - "RULE-SET,cv_route_priority-netflix,REJECT"
+  - "RULE-SET,cv_route_priority-github,🐙 GitHub"
+  - "RULE-SET,cv_route_priority-github,REJECT"
+  - "RULE-SET,cv_route_priority-ai,🤖 AI"
+  - "RULE-SET,cv_route_priority-ai,REJECT"
+  - "RULE-SET,cv_route_priority-youtube,📺 YouTube"
+  - "RULE-SET,cv_route_priority-youtube,REJECT"
+  - "RULE-SET,cv_route_priority-google,🔎 Google"
+  - "RULE-SET,cv_route_priority-google,REJECT"
+  - "RULE-SET,cv_route_priority-telegram,✈️ Telegram"
+  - "RULE-SET,cv_route_priority-telegram,REJECT"
+  - "RULE-SET,cv_route_priority-tiktok,🎵 TikTok"
+  - "RULE-SET,cv_route_priority-tiktok,REJECT"
+  - "RULE-SET,cv_route_priority-instagram,📷 Instagram"
+  - "RULE-SET,cv_route_priority-instagram,REJECT"
+  - "RULE-SET,cv_route_priority-facebook,📘 Facebook"
+  - "RULE-SET,cv_route_priority-facebook,REJECT"
+  - "RULE-SET,cv_route_priority-twitter,🐦 X (Twitter)"
+  - "RULE-SET,cv_route_priority-twitter,REJECT"
+  - "RULE-SET,cv_route_priority-disney,🏰 Disney+"
+  - "RULE-SET,cv_route_priority-disney,REJECT"
+  - "RULE-SET,cv_route_priority-proxy,🌐 国外网站"
+  - "RULE-SET,cv_route_priority-proxy,REJECT"
+  - "RULE-SET,cv_route_priority-apple,DIRECT"
+  - "RULE-SET,cv_route_priority-microsoft,DIRECT"
+  - "RULE-SET,cv_route_priority-direct,DIRECT"
+  - "AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_priority-netflix-ip,no-resolve)),🎬 Netflix"
+  - "AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_priority-netflix-ip,no-resolve)),REJECT"
+  - "AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_priority-telegram-ip,no-resolve)),✈️ Telegram"
+  - "AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_priority-telegram-ip,no-resolve)),REJECT"
+  - "AND,((NOT,((DOMAIN-REGEX,.))),(RULE-SET,cv_route_priority-direct-ip,no-resolve)),DIRECT"
   - "OR,((AND,((DOMAIN-REGEX,.),(OR,((RULE-SET,cv_route_netflix-domain-backup),(RULE-SET,cv_route_netflix-domain))))),(AND,((NOT,((DOMAIN-REGEX,.))),(OR,((RULE-SET,cv_route_netflix-ip-backup,no-resolve),(RULE-SET,cv_route_netflix-ip,no-resolve)))))),🎬 Netflix"
   - "OR,((AND,((DOMAIN-REGEX,.),(OR,((RULE-SET,cv_route_netflix-domain-backup),(RULE-SET,cv_route_netflix-domain))))),(AND,((NOT,((DOMAIN-REGEX,.))),(OR,((RULE-SET,cv_route_netflix-ip-backup,no-resolve),(RULE-SET,cv_route_netflix-ip,no-resolve)))))),REJECT"
-  - "AND,((RULE-SET,cv_route_ads),(NOT,((DOMAIN-SUFFIX,graph.instagram.com))),(NOT,((DOMAIN-SUFFIX,graph-fallback.instagram.com)))),REJECT"
+  - "AND,((RULE-SET,cv_route_ads),(NOT,((RULE-SET,cv_route_priority-exclude-ads))),(NOT,((DOMAIN-SUFFIX,graph.instagram.com))),(NOT,((DOMAIN-SUFFIX,graph-fallback.instagram.com)))),REJECT"
   - "DOMAIN,localhost,DIRECT"
   - "DOMAIN-SUFFIX,local,DIRECT"
   - "DOMAIN-SUFFIX,lan,DIRECT"

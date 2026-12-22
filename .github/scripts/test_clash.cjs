@@ -52,6 +52,9 @@ for (const ads of bool) for (const custom of bool) for (const ipv6 of [true, fal
   assert.equal(groups.some(g => g.name === "Media"), keepGroups);
   assert.equal(Boolean(sets.sites), keepRules);
   assert.equal(Boolean(sets.cv_route_ads), ads);
+  assert.equal(Boolean(sets["cv_route_priority-ads"]), ads);
+  assert.equal(Boolean(sets["cv_route_priority-exclude-ads"]), ads);
+  assert.equal(Boolean(sets["cv_route_priority-direct"]), custom);
   assert.equal(Boolean(sets["cv_route_cn-ip"]), custom);
   const serviceIndex = out.rules.findIndex(r => r.endsWith(",cv_services"));
   const serviceRules = out["sub-rules"].cv_services;
@@ -115,15 +118,27 @@ const strictFlags = { ...settings, KEEP_SUBSCRIPTION_RULES: false, KEEP_SUBSCRIP
 const strict = run(template, sample, strictFlags);
 const sets = strict["rule-providers"];
 const remotes = Object.values(sets).filter(p => p.type === "http");
-assert.equal(remotes.length, 23);
+assert.equal(remotes.filter(p => p.format === "mrs").length, 23);
+assert.equal(remotes.filter(p => p.format === "text").length, 20);
+const netflixGate = strict.rules.findIndex(r => r.endsWith(",cv_netflix_route"));
+assert(netflixGate > 0);
+assert(strict.rules.slice(0, netflixGate).every(r => r.includes("cv_route_priority-")));
+assert(strict.rules.some(r => r.includes("cv_route_ads") && r.includes("(NOT,((RULE-SET,cv_route_priority-exclude-ads)))")));
+for (const [key, target] of [["proxy", "🌐 国外网站"], ["github", "🐙 GitHub"], ["direct", "DIRECT"], ["ads", "REJECT"]]) {
+  const test = "RULE-SET,cv_route_priority-" + key;
+  const i = strict.rules.indexOf(test + "," + target);
+  assert(i >= 0 && i < netflixGate);
+  if (key === "proxy" || key === "github") assert.equal(strict.rules[i + 1], test + ",REJECT");
+}
 for (const p of remotes) {
   const file = p.url.split("/main/clash/")[1];
-  assert(file && file.startsWith("mrs/") && fs.existsSync(path.join(__dirname, "../../clash", file)));
+  assert.equal(p.interval, 43200);
+  assert(file && file.startsWith(p.format === "mrs" ? "mrs/" : "priority/") && fs.existsSync(path.join(__dirname, "../../clash", file)));
 }
 const gate = strict.rules.findIndex(r => r.endsWith(",cv_services"));
 const condition = strict.rules[gate].slice("SUB-RULE,(".length, -"),cv_services".length);
 assert.equal(strict.rules[gate + 1], condition + ",REJECT");
-assert(strict.rules[1].endsWith(",REJECT") && strict.rules[1].includes("NETWORK,udp"));
+assert(strict.rules[netflixGate + 1].endsWith(",REJECT") && strict.rules[netflixGate + 1].includes("NETWORK,udp"));
 const foreign = strict.rules.findIndex(r => r.startsWith("RULE-SET,cv_route_foreign,"));
 assert.equal(strict.rules[foreign + 1], "RULE-SET,cv_route_foreign,REJECT");
 for (const key of ["private-ip", "cn-ip"]) {
@@ -134,7 +149,7 @@ for (const key of ["netflix-domain", "netflix-ip", "ai", "youtube", "google", "g
                    "telegram-ip", "tiktok", "instagram", "facebook", "twitter", "disney"]) {
   const remote = "cv_route_" + key;
   const backup = remote + "-backup";
-  const scope = key.startsWith("netflix") ? strict.rules[0] : condition;
+  const scope = key.startsWith("netflix") ? strict.rules[netflixGate] : condition;
   assert(scope.includes("RULE-SET," + backup));
   assert(scope.includes("RULE-SET," + remote + (key.endsWith("-ip") ? ",no-resolve)" : ")")));
   assert.equal(sets[backup].type, "inline");
