@@ -1,4 +1,5 @@
 # Generated from clash/custom.yaml
++.aliapp.org
 +.fengkongbao.com
 +.fengkongcloud.com
 +.gepush.com
