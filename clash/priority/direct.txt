@@ -9,5 +9,5 @@
 +.modeldial.com
 +.portal101.cn
 +.rumt-zh.com
++.shangou.com
 +.snssdk.com
-shangou.com
