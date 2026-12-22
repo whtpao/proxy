@@ -7,3 +7,4 @@
 +.ishumei.com
 +.fengkongcloud.com
 +.portal101.cn
++.rumt-zh.com
