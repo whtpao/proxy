@@ -919,7 +919,7 @@ function makeRules(src, guarded, mayPass, target, downloadProxy, netflix, servic
     if (existing) return existing[0];
     const name = freeName(prefix + key, occupied, true);
     sets[name] = {
-      type: "http", behavior, format: "mrs", interval: 86400, proxy: downloadProxy, url,
+      type: "http", behavior, format: "mrs", interval: 43200, proxy: downloadProxy, url,
       path: "./" + root + name.slice(prefix.length) + ".mrs"
     };
     return name;

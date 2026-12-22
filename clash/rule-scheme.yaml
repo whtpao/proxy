@@ -163,7 +163,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/netflix.mrs"
     path: "./ruleset/cv-universal/netflix-domain.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_netflix-ip-backup:
     type: inline
@@ -297,7 +297,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geoip/netflix.mrs"
     path: "./ruleset/cv-universal/netflix-ip.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_ads:
     type: http
@@ -305,7 +305,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/category-ads-all.mrs"
     path: "./ruleset/cv-universal/ads.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_private-domain:
     type: http
@@ -313,7 +313,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/private.mrs"
     path: "./ruleset/cv-universal/private-domain.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_private-ip:
     type: http
@@ -321,7 +321,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geoip/private.mrs"
     path: "./ruleset/cv-universal/private-ip.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_ai-backup:
     type: inline
@@ -576,7 +576,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/category-ai-!cn.mrs"
     path: "./ruleset/cv-universal/ai.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_youtube-backup:
     type: inline
@@ -767,7 +767,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/youtube.mrs"
     path: "./ruleset/cv-universal/youtube.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_google-backup:
     type: inline
@@ -1841,7 +1841,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/google.mrs"
     path: "./ruleset/cv-universal/google.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_github-backup:
     type: inline
@@ -1919,7 +1919,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/github.mrs"
     path: "./ruleset/cv-universal/github.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_telegram-backup:
     type: inline
@@ -1952,7 +1952,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/telegram.mrs"
     path: "./ruleset/cv-universal/telegram.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_telegram-ip-backup:
     type: inline
@@ -1976,7 +1976,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geoip/telegram.mrs"
     path: "./ruleset/cv-universal/telegram-ip.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_tiktok-backup:
     type: inline
@@ -2028,7 +2028,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/tiktok.mrs"
     path: "./ruleset/cv-universal/tiktok.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_instagram-backup:
     type: inline
@@ -2114,7 +2114,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/instagram.mrs"
     path: "./ruleset/cv-universal/instagram.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_facebook-backup:
     type: inline
@@ -2523,7 +2523,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/facebook.mrs"
     path: "./ruleset/cv-universal/facebook.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_twitter-backup:
     type: inline
@@ -2559,7 +2559,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/twitter.mrs"
     path: "./ruleset/cv-universal/twitter.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_disney-backup:
     type: inline
@@ -2795,7 +2795,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/disney.mrs"
     path: "./ruleset/cv-universal/disney.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_apple:
     type: http
@@ -2803,7 +2803,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/apple.mrs"
     path: "./ruleset/cv-universal/apple.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_microsoft:
     type: http
@@ -2811,7 +2811,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/microsoft.mrs"
     path: "./ruleset/cv-universal/microsoft.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_steam@cn:
     type: http
@@ -2819,7 +2819,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/steam@cn.mrs"
     path: "./ruleset/cv-universal/steam@cn.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_category-games@cn:
     type: http
@@ -2827,7 +2827,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/category-games@cn.mrs"
     path: "./ruleset/cv-universal/category-games@cn.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_cn-domain:
     type: http
@@ -2835,7 +2835,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/cn.mrs"
     path: "./ruleset/cv-universal/cn-domain.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_foreign:
     type: http
@@ -2843,7 +2843,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/geolocation-!cn.mrs"
     path: "./ruleset/cv-universal/foreign.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
   cv_route_cn-ip:
     type: http
@@ -2851,7 +2851,7 @@ rule-providers:
     format: mrs
     url: "https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geoip/cn.mrs"
     path: "./ruleset/cv-universal/cn-ip.mrs"
-    interval: 86400
+    interval: 43200
     proxy: "🚀 节点选择"
 
 rules:

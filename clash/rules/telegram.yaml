@@ -13,7 +13,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    interval: 86400
+    interval: 43200
     url: https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/telegram.mrs
     path: ./ruleset/cv-universal/telegram.mrs
   cv_route_telegram-ip-backup:
@@ -28,7 +28,7 @@ rule-providers:
     type: http
     behavior: ipcidr
     format: mrs
-    interval: 86400
+    interval: 43200
     url: https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geoip/telegram.mrs
     path: ./ruleset/cv-universal/telegram-ip.mrs
 

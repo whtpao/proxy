@@ -10,6 +10,8 @@ on:
       - '.github/workflows/netflix.yml'
       - 'shadowrocket/netflix/sync.py'
       - '.github/scripts/sync_rules.py'
+      - '.github/scripts/custom_rules.py'
+      - 'clash/custom.yaml'
 
 permissions:
   contents: write
@@ -21,12 +23,33 @@ concurrency:
 jobs:
   sync:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - name: Download and validate public rule sets
-        run: python3 .github/scripts/sync_rules.py
+        with:
+          ref: main
+          fetch-depth: 2
+      - name: Install rule compiler and YAML reader
+        run: |
+          python3 -m venv "$RUNNER_TEMP/rules-venv"
+          echo "$RUNNER_TEMP/rules-venv/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/rules-venv/bin/python3" -m pip install --only-binary=:all: PyYAML==6.0.2 zstandard==0.23.0
+          curl --proto '=https' -fsSL --retry 3 --max-time 90 \
+            https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-amd64-v1.19.35.gz \
+            -o "$RUNNER_TEMP/mihomo.gz"
+          echo "1230ba33f77f9da3a79583a4ebaacf12c4fb61884a4e9f178e96ced3f685f72a  $RUNNER_TEMP/mihomo.gz" | sha256sum -c -
+          gzip -dc "$RUNNER_TEMP/mihomo.gz" > "$RUNNER_TEMP/mihomo"
+          chmod +x "$RUNNER_TEMP/mihomo"
+      - name: Download, merge and validate rule sets
+        env:
+          MIHOMO: ${{ runner.temp }}/mihomo
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && git diff --quiet HEAD^ HEAD -- shadowrocket/; then
+            python3 .github/scripts/sync_rules.py --clash-only
+          else
+            python3 .github/scripts/sync_rules.py
+          fi
       - name: Publish changed rules together
         run: |
           git add -- clash/mrs/geosite/*.mrs clash/mrs/geoip/*.mrs \

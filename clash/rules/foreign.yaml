@@ -4,7 +4,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    interval: 86400
+    interval: 43200
     url: https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/mrs/geosite/geolocation-!cn.mrs
     path: ./ruleset/cv-universal/foreign.mrs
 

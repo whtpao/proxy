@@ -7,7 +7,7 @@
 [下载 rule-scheme.yaml](https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/rule-scheme.yaml) 后，从「配置 → 规则库」导入 Clash YAML 规则方案。也可以在添加配置时用该链接导入，在配置的「规则方案」中选择对应来源。选择自己的节点来源，停用同类覆写，切换到规则模式，再执行「检查配置」。详见 [Mac 使用指南](https://clash.md/zh/guide/macos) 和 [iPhone 使用指南](https://clash.md/zh/guide/ios)。
 
 - **选节点**。方案使用 [include-all](https://clash.md/zh/guide/config/proxy-groups) 引入所选来源的节点和代理集合。主组和其他 13 组均可选节点，其他组默认跟随「🚀 节点选择」。节点名称应唯一。方案不写入节点、机场地址、凭据、DNS 或 TUN 设置。
-- **分流与更新**。规则顺序与下方脚本的默认分流一致，已展开子规则以便在规则库查看。内置备用规则随方案文件更新。远程 [MRS 规则集](https://clash.md/zh/guide/config/rule-providers) 请求间隔为 24 小时，部分资源更新后需重新激活配置。只导入本地文件时，修改组名或匹配顺序后需重新导入新版方案。
+- **分流与更新**。规则顺序与下方脚本的默认分流一致，已展开子规则以便在规则库查看。内置备用规则随方案文件更新。远程 [MRS 规则集](https://clash.md/zh/guide/config/rule-providers) 请求间隔为 12 小时，部分资源更新后需重新激活配置。只导入本地文件时，修改组名或匹配顺序后需重新导入新版方案。
 - **生成方式**。从公开模板读取 `ENABLE_CUSTOM_RULES` 和 `ENABLE_AD_BLOCK`，并用 `AUTO_TEST_INTERVAL_MINUTES` 控制独立前置测速。其余订阅、IPv6 和合并选项仅用于 JS。模板和开关变更时由同一工作流更新两个文件。本地可在仓库根目录运行 `node .github/scripts/build_scheme.cjs` 重新生成。
 
 ### 独立切换住宅出口的前置节点
@@ -162,6 +162,34 @@ YAML 片段只提供规则，不会自动建立跟随关系。若要手动配置
 - 将片段的 `rule-providers`、`sub-rules` 子项分别并入同名字段，每个只定义一次。把 `rules` 列表项插到表中对应位置。片段不能单独作为订阅导入。
 - 把片段中的策略组名换成已有的组名。手动合并时需自行从主组、服务组、国外网站、兜底组及其下级分组中排除直连和放行选项，并设置 `empty-fallback: REJECT`。
 
+## 自定义规则
+
+[custom.yaml](custom.yaml) 是 23 个远程规则集共用的自定义清单。只写公开的域名或网段。不要写订阅链接、节点地址或凭据。原 `custom-direct.txt` 的 7 条记录已迁到 `direct`，旧脚本需重新导入一次。
+
+| 字段 | 合并目标 |
+| --- | --- |
+| `direct`、`ads`、`proxy` | 国内域名 `cn`、广告 `category-ads-all`、通用海外 `geolocation-!cn` |
+| `github`、`netflix`、`apple`、`microsoft` | 各自同名域名集 |
+| `ai` | 海外 AI 域名 `category-ai-!cn` |
+| `google`、`youtube`、`telegram`、`tiktok`、`instagram`、`facebook`、`twitter`、`disney` | 各自同名域名集 |
+| `steam-cn`、`games-cn`、`private` | `steam@cn`、`category-games@cn`、局域网域名 |
+| `direct-ip`、`netflix-ip`、`telegram-ip`、`private-ip` | GeoIP 的 `cn`、`netflix`、`telegram`、`private`，使用 IPv4 或 IPv6 CIDR |
+
+例如，把文件中已有的 `proxy: []` 和 `github: []` 分别改为以下列表，保留其他字段。每个字段只能出现一次。
+
+```yaml
+proxy:
+  - +.example.org
+github:
+  - downloads.example.net
+```
+
+- `+.example.org` 匹配主域名和任意层级子域名。`downloads.example.net` 仅匹配这个完整域名。空分类写 `[]`。
+- `exclude-ads` 按完整规则原文从远程广告集中删除条目，需保留原有的 `+.`。单独删除子域名无法抵消上级后缀规则。广告组的实际行为由客户端选择决定。
+- 合并只改变集合成员，原有匹配顺序和策略组保持不变。例如 GitHub 先于微软匹配，通用海外集合在国内域名之后匹配。已在公共规则或本地快照中的记录，删除自定义条目后仍可能命中。
+- 提交到 `main` 后[查看同步结果](https://github.com/whtpao/proxy-config/actions/workflows/netflix.yml)。工作流从上游原始数据重新合并、去重并校验，失败时保留上一版 MRS。成功后可在客户端刷新对应规则集，必要时重新激活配置。GitHub Raw 可能短暂缓存旧版。
+- 编辑现有分类无需修改本地脚本。新增独立策略组、改变优先级、增加新的规则集链接时需要更新脚本或方案。直接编辑 `mrs/` 下的生成文件会在下次同步时被覆盖。
+
 ## 规则来源与更新
 
-23 个远程规则集（19 个域名集、4 个 IP 集）来自 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat/tree/meta/geo)。[仓库工作流](../.github/workflows/netflix.yml) 计划每天北京时间 09:30 同步到 [mrs/](mrs/)，校验通过且有变化才提交。脚本和 YAML 片段都从本仓库读取规则，Mihomo 按 `interval: 86400` 每 24 小时检查一次。手动粘贴的脚本或片段需要自行同步版本。
+23 个远程规则集（19 个域名集、4 个 IP 集）来自 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat/tree/meta/geo)。[仓库工作流](../.github/workflows/netflix.yml) 计划每天北京时间 09:30 同步到 [mrs/](mrs/)，校验通过且有变化才提交。脚本和 YAML 片段都从本仓库读取规则，Mihomo 按 `interval: 43200` 每 12 小时检查一次。手动粘贴的脚本或片段需要自行同步版本。

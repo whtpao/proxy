@@ -14,6 +14,14 @@
 
 ## Clash
 
+### 自定义域名和 IP
+
+只需编辑 [clash/custom.yaml](clash/custom.yaml)。原直连白名单已迁入 `direct`，`ads` 中的 `+.ubixioe.com` 匹配主域名及所有子域名。通用海外域名填在 `proxy`，GitHub 填在 `github`。详见 [23 个分类与填写示例](clash/README.md#自定义规则)。
+
+提交到 `main` 后，[同步工作流](https://github.com/whtpao/proxy-config/actions/workflows/netflix.yml) 会立即排队，重新合并上游与自定义规则。等任务成功后，在客户端手动刷新对应规则集即可验证，也可以等客户端每 12 小时自动检查。仓库每天北京时间 09:30 仍会同步上游。小火箭配置独立更新。
+
+旧本地脚本如仍引用 `custom-direct.txt`，请先替换为新版并重新加载一次。以后在已有分类中增删条目无需重导脚本。新增策略组或改变匹配顺序需要调整配置。
+
 ### Project Clash 规则库
 
 [打开规则方案原文](https://raw.githubusercontent.com/whtpao/proxy-config/main/clash/rule-scheme.yaml)
@@ -114,7 +122,7 @@ https://raw.githubusercontent.com/whtpao/proxy-config/main/shadowrocket/shadowro
 
 - **规则库方案**通过配置链接导入时，在客户端更新对应来源并检查规则方案。通过文件导入时，策略组和规则顺序变化后需重新导入。远程规则集按自身间隔更新。
 - **Clash 脚本**生成后，Project Clash 在覆写库更新链接导入的脚本，Clash Verge Rev 重新复制原文、保存并加载订阅。只刷新 MRS 文件不会更新开关。
-- **Clash 规则数据**按 `interval: 86400` 每 24 小时检查一次 MRS 文件。手动合并的 YAML 片段有改动时需重新复制。
+- **Clash 规则数据**按 `interval: 43200` 每 12 小时检查一次 MRS 文件。手动合并的 YAML 片段有改动时需重新复制。
 - **小火箭只刷新规则集**时，在「配置」页点当前文件，选择「编译配置」或「使用配置」。点文件旁的 ⓘ →「规则集 URL」可检查三个文件是否下载成功。
 - **小火箭更新主配置**时，点「更新配置」。仓库版本会覆盖本地修改，请先备份自定义内容。
 - **小火箭自动刷新**可在「设置」→「配置」开启「自动后台更新」，建议间隔设为 1 天。iOS 还需在「设置」→「通用」→「后台 App 刷新」允许小火箭后台刷新。远程主配置也会随之更新，详见 [使用手册](https://github.com/LOWERTOP/Shadowrocket/wiki)。

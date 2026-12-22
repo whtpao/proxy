@@ -1,0 +1,41 @@
+# 只编辑这个文件。提交到 main 后自动合并到现有 23 个 MRS 规则集。
+# +.example.com 覆盖主域名和各级子域名，example.com 只匹配主域名。
+# 在空分类下添加时，把 [] 换成换行缩进的列表。请勿填写订阅或凭据。
+direct:
+  - +.getui.com
+  - +.gepush.com
+  - +.fengkongbao.com
+  - +.ishumei.com
+  - +.fengkongcloud.com
+  - +.portal101.cn
+  - +.rumt-zh.com
+
+ads:
+  - +.ubixioe.com
+# 从广告集移除指定规则，须与规则原文一致（包括 +.）。
+exclude-ads: []
+
+# 通用海外域名，按原有顺序在国内白名单之后匹配
+proxy: []
+github: []
+netflix: []
+apple: []
+microsoft: []
+ai: []
+google: []
+youtube: []
+telegram: []
+tiktok: []
+instagram: []
+facebook: []
+twitter: []
+disney: []
+steam-cn: []
+games-cn: []
+private: []
+
+# IPv4 / IPv6 网段，须用 CIDR，例如 192.0.2.0/24
+direct-ip: []
+netflix-ip: []
+telegram-ip: []
+private-ip: []

@@ -1,20 +1,15 @@
-"""Refresh all public rule data. Run from a clean checkout with Python 3.9+ and zstd."""
+"""Refresh all public rule data. Run from a clean checkout with Python 3.9+, PyYAML, zstandard and Mihomo."""
 import re
 import subprocess
 import sys
 from pathlib import Path
 
+import zstandard
+from custom_rules import TARGETS, merge, read_custom
+
 ROOT = Path(__file__).resolve().parents[2]
 META = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo"
 LOYAL = "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release"
-MRS = {
-    "geosite": (
-        "netflix", "private", "apple", "microsoft", "steam@cn", "category-games@cn", "cn",
-        "category-ai-!cn", "youtube", "google", "github", "telegram", "tiktok", "instagram",
-        "facebook", "twitter", "disney", "category-ads-all", "geolocation-!cn",
-    ),
-    "geoip": ("netflix", "private", "cn", "telegram"),
-}
 DOMAINS = {"direct": {".cn", ".baidu.com", ".qq.com"}, "proxy": {".github.com", ".google.com"}}
 
 
@@ -26,7 +21,10 @@ def fetch(url):
 
 
 def mrs_count(data, kind):
-    raw = subprocess.run(["zstd", "-qdc"], input=data, stdout=subprocess.PIPE, check=True).stdout
+    with zstandard.ZstdDecompressor().stream_reader(data) as reader:
+        raw = reader.read(32 * 1024 * 1024 + 1)
+    if len(raw) > 32 * 1024 * 1024:
+        raise ValueError("Unexpected MRS size")
     header = b"MRS\x01" + (b"\x01" if kind == "geoip" else b"\x00")
     if len(raw) < 30 or not raw.startswith(header):
         raise ValueError(f"Unexpected MRS header for {kind}")
@@ -42,28 +40,36 @@ def domain_count(data, name):
     return len(lines)
 
 
-def sync():
+def sync(clash_only=False):
+    custom = read_custom(ROOT / "clash/custom.yaml")
     pending = {}
 
-    def collect(path, url, count):
+    def collect(path, url, count, category=None):
         data = fetch(url)
         size = count(data)
         previous = count(path.read_bytes()) if path.exists() else size
         if not size or not previous / 2 <= size <= previous * 2:
             raise ValueError(f"Review rule count for {path.name}: {previous} -> {size}")
+        if category:
+            data = merge(data, category, custom)
+            size = count(data)
+            if not size:
+                raise ValueError(f"Empty result for {category}")
         pending[path] = data
         print(f"{path.relative_to(ROOT)}: {size}", flush=True)
 
-    for kind, names in MRS.items():
-        for name in names:
-            key = f"{kind}/{name}.mrs"
-            collect(ROOT / "clash/mrs" / key, f"{META}/{key}", lambda data: mrs_count(data, kind))
-    for name in DOMAINS:
-        collect(ROOT / f"shadowrocket/domains/{name}.txt", f"{LOYAL}/{name}.txt",
-                lambda data: domain_count(data, name))
+    for category, target in TARGETS.items():
+        kind = target.split("/")[0]
+        key = target + ".mrs"
+        collect(ROOT / "clash/mrs" / key, f"{META}/{key}",
+                lambda data: mrs_count(data, kind), category)
+    if not clash_only:
+        for name in DOMAINS:
+            collect(ROOT / f"shadowrocket/domains/{name}.txt", f"{LOYAL}/{name}.txt",
+                    lambda data: domain_count(data, name))
 
-    # Keep the existing Netflix-specific domain and network checks.
-    subprocess.run([sys.executable, str(ROOT / "shadowrocket/netflix/sync.py")], check=True)
+        # Keep the existing Netflix-specific domain and network checks.
+        subprocess.run([sys.executable, str(ROOT / "shadowrocket/netflix/sync.py")], check=True)
     for path, data in pending.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists() or path.read_bytes() != data:
@@ -71,4 +77,4 @@ def sync():
 
 
 if __name__ == "__main__":
-    sync()
+    sync(clash_only=sys.argv[1:] == ["--clash-only"])
