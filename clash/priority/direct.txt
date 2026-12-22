@@ -10,3 +10,4 @@
 +.portal101.cn
 +.rumt-zh.com
 +.snssdk.com
+shangou.com
