@@ -15,6 +15,12 @@ direct:
 ads:
   - +.ubixioe.com
   - +.miaozhen.com
+  - +.bds.snssdk.com
+  - +.extlog.snssdk.com
+  - +.pangolin.snssdk.com
+  - +.pangolin-hl.snssdk.com
+  - +.pangolin-lf.snssdk.com
+  - +.pangolin-lq.snssdk.com
 # 跳过公共广告规则并继续分流。即使上级域名命中公共广告集，也可单独放行子域名。
 exclude-ads: []
 
