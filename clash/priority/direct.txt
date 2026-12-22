@@ -6,6 +6,7 @@
 +.getui.com
 +.getui.net
 +.ishumei.com
++.modeldial.com
 +.portal101.cn
 +.rumt-zh.com
 +.snssdk.com
