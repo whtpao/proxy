@@ -65118,6 +65118,7 @@
 .mmsccn.com
 .mmscoo.com
 .mmsfw.com
+.mmstat.com
 .mmt3000.com
 .mmtch.com
 .mmtx.net
