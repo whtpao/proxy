@@ -9,6 +9,9 @@ on:
     paths:
       - '.github/workflows/netflix.yml'
       - 'shadowrocket/netflix/sync.py'
+      - 'shadowrocket/template.conf'
+      - '.github/scripts/shadowrocket.py'
+      - '.github/scripts/test_shadowrocket.py'
       - '.github/scripts/sync_rules.py'
       - '.github/scripts/custom_rules.py'
       - '.github/scripts/test_custom.py'
@@ -47,14 +50,17 @@ jobs:
           MIHOMO: ${{ runner.temp }}/mihomo
         run: |
           python3 .github/scripts/test_custom.py
-          if [[ "$GITHUB_EVENT_NAME" == push ]] && git diff --quiet HEAD^ HEAD -- shadowrocket/; then
-            python3 .github/scripts/sync_rules.py --clash-only
+          python3 .github/scripts/test_shadowrocket.py
+          # Always rebuild shared rules. Only the independent upstream downloads can wait.
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && git diff --quiet HEAD^ HEAD -- shadowrocket/netflix/sync.py; then
+            python3 .github/scripts/sync_rules.py --skip-independent
           else
             python3 .github/scripts/sync_rules.py
           fi
       - name: Publish changed rules together
         run: |
           git add -- clash/priority/*.txt clash/mrs/geosite/*.mrs clash/mrs/geoip/*.mrs \
+            shadowrocket/shadowrocket.conf shadowrocket/rules/*.list \
             shadowrocket/domains/{direct,proxy}.txt shadowrocket/netflix/netflix.list
           if git diff --cached --quiet; then
             echo "No changes to publish."

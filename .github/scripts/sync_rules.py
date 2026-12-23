@@ -5,6 +5,8 @@ import sys
 from pathlib import Path
 
 import zstandard
+
+import shadowrocket
 from custom_rules import TARGETS, merge, priority_files, read_custom
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,7 +42,7 @@ def domain_count(data, name):
     return len(lines)
 
 
-def sync(clash_only=False):
+def sync(skip_independent=False):
     custom = read_custom(ROOT / "clash/custom.yaml")
     pending = {ROOT / "clash/priority" / name: data
                for name, data in priority_files(custom).items()}
@@ -64,7 +66,15 @@ def sync(clash_only=False):
         key = target + ".mrs"
         collect(ROOT / "clash/mrs" / key, f"{META}/{key}",
                 lambda data: mrs_count(data, kind), category)
-    if not clash_only:
+    # Even on a custom-only push both clients must use the same new priorities.
+    def current_mrs(key):
+        return pending[ROOT / "clash/mrs" / (TARGETS[key] + ".mrs")]
+
+    for name, data in shadowrocket.build(custom, current_mrs).items():
+        pending[ROOT / "shadowrocket" / name] = data
+        print(f"shadowrocket/{name}: {len(data.splitlines())} lines", flush=True)
+
+    if not skip_independent:
         for name in DOMAINS:
             collect(ROOT / f"shadowrocket/domains/{name}.txt", f"{LOYAL}/{name}.txt",
                     lambda data: domain_count(data, name))
@@ -78,4 +88,4 @@ def sync(clash_only=False):
 
 
 if __name__ == "__main__":
-    sync(clash_only=sys.argv[1:] == ["--clash-only"])
+    sync(skip_independent=sys.argv[1:] == ["--skip-independent"])

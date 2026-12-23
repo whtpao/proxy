@@ -102,7 +102,7 @@ def merge(data, category, custom):
         return (folder / "output.mrs").read_bytes()
 
 
-def priority_files(custom):
+def priority_groups(custom):
     """Keep custom provenance separate. The merged MRS alone cannot express priority."""
     groups = {key: set(custom.get(key, ())) for key in (*TARGETS, "exclude-ads")}
     # These categories share DIRECT in both profiles.
@@ -114,9 +114,13 @@ def priority_files(custom):
         "proxy", "ai", "youtube", "google", "telegram", "tiktok", "instagram",
         "facebook", "twitter", "disney",
     )))
+    return groups
+
+
+def priority_files(custom):
     # Always publish the complete set of paths, even after deleting the last entry.
     return {
         name + ".txt": ("# Generated from clash/custom.yaml\n"
                        + "".join(value + "\n" for value in sorted(values))).encode("ascii")
-        for name, values in groups.items()
+        for name, values in priority_groups(custom).items()
     }
