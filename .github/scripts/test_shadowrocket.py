@@ -7,20 +7,26 @@ from custom_rules import TARGETS, priority_groups
 import shadowrocket as sr
 
 
-def match(host, rules):
+def match(host, rules, resolved=None):
     """Simulate domain and no-resolve IP rules, without DNS or device data."""
     try:
         address = ip_address(host)
     except ValueError:
         address = None
     for line in rules:
+        if line.startswith("FINAL,"):
+            return line.split(",")[1]
         kind, value, policy, *options = line.split(",")
         if kind == "DOMAIN" and host == value:
             return policy
         if kind == "DOMAIN-SUFFIX" and (host == value or host.endswith("." + value)):
             return policy
-        if kind == "IP-CIDR" and address and address in ip_network(value):
-            return policy
+        if kind == "IP-CIDR":
+            candidate = address
+            if candidate is None and resolved and "no-resolve" not in options:
+                candidate = ip_address(resolved)
+            if candidate and candidate in ip_network(value):
+                return policy
     return None
 
 
@@ -84,6 +90,10 @@ class ShadowrocketTest(unittest.TestCase):
                     "+.graph.instagram.com", "+.graph-fallback.instagram.com"},
             "apple": {"+.apple.com"}, "microsoft": {"+.microsoft.com", "+.github.com"},
             "telegram-ip": {"192.0.2.0/24"},
+            "private": {"+.router.home"}, "private-ip": {"198.18.0.0/15"},
+            "direct": {"+.cn", "exact.example.org", "+.both.example.org"},
+            "proxy": {"+.both.example.org", "+.foreign.example.org"},
+            "direct-ip": {"1.1.8.0/24", "2400:3200::/32", "192.0.2.0/24"},
         }
         with patch.object(sr, "decode", side_effect=lambda data, key: set(data)):
             output = sr.build(custom, lambda key: fixtures.get(key, {f"+.{key}.example"}))
@@ -95,9 +105,13 @@ class ShadowrocketTest(unittest.TestCase):
         rules = []
         referenced = set()
         for line in body.splitlines():
-            if not line or line.startswith(("#", "FINAL,")):
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("FINAL,"):
+                rules.append(line)
                 continue
             kind, value, policy, *options = line.split(",")
+            self.assertNotEqual(kind, "GEOIP")
             self.assertIn(policy, policies | {"DIRECT", "REJECT"})
             if kind in ("RULE-SET", "DOMAIN-SET"):
                 self.assertTrue(value.startswith(sr.BASE + "/"))
@@ -108,30 +122,46 @@ class ShadowrocketTest(unittest.TestCase):
                 else:
                     data = (sr.ROOT / "shadowrocket" / name).read_bytes()
                 if kind == "DOMAIN-SET":
-                    continue  # Only test explicit matches before the general lists.
+                    for entry in data.decode().splitlines():
+                        mode = "DOMAIN-SUFFIX" if entry.startswith(".") else "DOMAIN"
+                        rules.append(f"{mode},{entry.removeprefix('.')},{policy}")
+                    continue
                 for entry in data.decode().splitlines():
                     if entry and not entry.startswith("#"):
                         fields = entry.split(",")
                         self.assertIn(fields[0], {"DOMAIN", "DOMAIN-SUFFIX", "IP-CIDR"})
+                        if fields[0] == "IP-CIDR":
+                            self.assertEqual(fields[2:], ["no-resolve"])
                         fields.insert(2, policy)
                         rules.append(",".join(fields))
-            elif kind not in ("GEOIP", "FINAL"):
+            else:
                 rules.append(line)
-        self.assertEqual(referenced, (output.keys() - {"shadowrocket.conf"}) |
-                         {"netflix/netflix.list", "domains/direct.txt", "domains/proxy.txt"})
-        self.assertTrue(body.endswith("GEOIP,CN,DIRECT\nFINAL,国外网站\n"))
+        self.assertEqual(referenced, (output.keys() - {"shadowrocket.conf"}) | {"netflix/netflix.list"})
+        self.assertEqual([line for line in body.splitlines() if line and not line.startswith("#")][-4:], [
+            f"DOMAIN-SET,{sr.BASE}/domains/direct.txt,DIRECT",
+            f"DOMAIN-SET,{sr.BASE}/domains/proxy.txt,国外网站",
+            f"RULE-SET,{sr.BASE}/rules/cn-ip.list,DIRECT,no-resolve",
+            "FINAL,国外网站",
+        ])
+        self.assertEqual(match("unknown.example.org", rules, resolved="1.1.8.1"), "国外网站")
+        self.assertEqual(match("unknown.example.org", rules, resolved="2400:3200::1"), "国外网站")
         for prefix in prefixes:
             for extra in ("", "a.b."):
                 self.assertEqual(match(f"{extra}{prefix}.snssdk.com", rules), "REJECT")
         for host, expected in {
             "tp-pay.snssdk.com": "DIRECT", "i.snssdk.com": "DIRECT", "mcs.snssdk.com": "DIRECT",
             "modeldial.com": "DIRECT", "a.b.shangou.com": "DIRECT",
-            "mmstat.com": "REJECT", "log.mmstat.com": "REJECT", "other.mmstat.com": None,
+            "mmstat.com": "REJECT", "log.mmstat.com": "REJECT", "other.mmstat.com": "国外网站",
             "www.google.cn": "Google", "fonts.googleapis.cn": "Google", "fonts.gstatic.cn": "Google",
             "kimi.ai": "DIRECT", "gemini.google.com": "AI", "claude.ai": "AI",
             "github.com": "GitHub", "www.youtube.com": "YouTube", "fast.com": "奈飞",
             "graph.instagram.com": "Instagram", "graph-fallback.instagram.com": "Instagram",
             "apple.com": "DIRECT", "microsoft.com": "DIRECT", "127.0.0.1": "DIRECT",
+            "router.home": "DIRECT", "198.18.0.1": "DIRECT", "192.0.2.1": "Telegram",
+            "both.example.org": "DIRECT", "a.b.both.example.org": "DIRECT",
+            "exact.example.org": "DIRECT", "child.exact.example.org": "国外网站",
+            "a.foreign.example.org": "国外网站", "1.1.8.1": "DIRECT", "2400:3200::1": "DIRECT",
+            "8.8.8.8": "国外网站", "2606:4700:4700::1111": "国外网站",
         }.items():
             self.assertEqual(match(host, rules), expected, host)
 

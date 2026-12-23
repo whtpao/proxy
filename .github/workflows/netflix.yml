@@ -12,6 +12,7 @@ on:
       - 'shadowrocket/template.conf'
       - '.github/scripts/shadowrocket.py'
       - '.github/scripts/test_shadowrocket.py'
+      - '.github/scripts/test_shared_sets.py'
       - '.github/scripts/sync_rules.py'
       - '.github/scripts/custom_rules.py'
       - '.github/scripts/test_custom.py'
@@ -51,12 +52,13 @@ jobs:
         run: |
           python3 .github/scripts/test_custom.py
           python3 .github/scripts/test_shadowrocket.py
-          # Always rebuild shared rules. Only the independent upstream downloads can wait.
+          # Domain and IP rules for both clients are regenerated on every run.
           if [[ "$GITHUB_EVENT_NAME" == push ]] && git diff --quiet HEAD^ HEAD -- shadowrocket/netflix/sync.py; then
-            python3 .github/scripts/sync_rules.py --skip-independent
+            python3 .github/scripts/sync_rules.py --skip-netflix
           else
             python3 .github/scripts/sync_rules.py
           fi
+          python3 .github/scripts/test_shared_sets.py
       - name: Publish changed rules together
         run: |
           git add -- clash/priority/*.txt clash/mrs/geosite/*.mrs clash/mrs/geoip/*.mrs \

@@ -31,12 +31,33 @@ PRIORITY = {
 }
 
 
-def domain_rule(item):
+def domain_host(item):
     host = item.removeprefix("+.")
     # GeoSite also contains single-label suffixes such as +.google.
     if not re.fullmatch(r"[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*", host):
         raise ValueError(f"Unsupported domain rule: {item!r}")
-    return ("DOMAIN-SUFFIX," if item.startswith("+.") else "DOMAIN,") + host
+    return host
+
+
+def domain_rule(item):
+    return ("DOMAIN-SUFFIX," if item.startswith("+.") else "DOMAIN,") + domain_host(item)
+
+
+def domain_set(entries):
+    """In a Shadowrocket DOMAIN-SET a leading dot includes the apex and children."""
+    exact, suffixes = [], []
+    for item in entries:
+        host = domain_host(item)
+        if item.startswith("+."):
+            suffixes.append("." + host)
+        else:
+            exact.append(host)
+    return ("\n".join(sorted(exact) + sorted(suffixes)) + "\n").encode("ascii")
+
+
+def ip_rules(entries):
+    networks = sorted(map(ip_network, entries), key=lambda net: (net.version, net))
+    return [f"IP-CIDR,{net},no-resolve" for net in networks]
 
 
 def custom_lines(groups):
@@ -116,6 +137,13 @@ def build(custom, mrs):
             entries.update(backup["payload"])
         return entries
 
+    # These are the exact merged sets from this run, including custom additions.
+    for key in ("direct", "proxy"):
+        output[f"domains/{key}.txt"] = domain_set(public(key))
+    publish("cn-ip", ip_rules(public("direct-ip")))
+    publish("private", [domain_rule(item) for item in sorted(public("private"))]
+            + ip_rules(public("private-ip")))
+
     # Don't emit a second, more specific public ad rule below a custom decision.
     # In particular i.snssdk.com and mcs.snssdk.com must stay DIRECT.
     decided = set().union(*(groups[key] for key in PRIORITY if not key.endswith("-ip")))
@@ -137,8 +165,7 @@ def build(custom, mrs):
         services.append(f"RULE-SET,{BASE}/rules/{key}.list,{group}")
         lines = [domain_rule(item) for item in sorted(public(key))]
         if key == "telegram":
-            lines.extend(f"IP-CIDR,{ip_network(net)},no-resolve"
-                         for net in sorted(public("telegram-ip")))
+            lines.extend(ip_rules(public("telegram-ip")))
         publish(key, lines)
 
     guarded.append(f"RULE-SET,{BASE}/rules/ads.list,REJECT")

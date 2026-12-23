@@ -18,7 +18,7 @@
 
 **自定义规则优先于公共规则和本地快照。** 例如把 `video.example.com` 写入 `proxy`，即使国内白名单包含 `+.example.com`，也会让这个子域名走代理，其他子域名仍按原规则匹配。精简版将 `proxy` 交给「海外保护」，公开完整版交给「国外网站」。`exclude-ads` 只跳过公共广告拦截，后续仍按正常规则分流。
 
-提交到 `main` 后，[同步工作流](https://github.com/whtpao/proxy-config/actions/workflows/netflix.yml) 会从同一份清单生成 Clash 的[优先清单](clash/priority/)和 MRS，以及小火箭的[主配置](shadowrocket/shadowrocket.conf)和[配套规则集](shadowrocket/rules/)。校验通过后一起发布。两端共享自定义规则和匹配顺序，通用域名库与 IP 兜底仍有差异。
+提交到 `main` 后，[同步工作流](https://github.com/whtpao/proxy-config/actions/workflows/netflix.yml) 会从同一份清单生成 Clash 的[优先清单](clash/priority/)和 MRS，以及小火箭的[主配置](shadowrocket/shadowrocket.conf)和[配套规则集](shadowrocket/rules/)。校验通过后一起发布。两端使用同一批国内外域名、局域网规则和国内 IP 网段。小火箭保留原有的节点选择方式。
 
 **立即生效**请在发布后刷新 Clash 规则集。小火箭的自定义规则写在主配置里，请先备份本地修改，在「配置」中点当前文件 →「更新配置」→「使用配置」，再建立新连接。仅刷新规则集无法更新主配置里的规则。
 
@@ -92,7 +92,10 @@ https://raw.githubusercontent.com/whtpao/proxy-config/main/shadowrocket/shadowro
 
 1. 先查 `clash/custom.yaml` 中的自定义规则。精确域名生成 `DOMAIN`，`+.` 生成 `DOMAIN-SUFFIX`，IPv4 和 IPv6 网段使用 `IP-CIDR` 并加 `no-resolve`。自定义广告优先于直连。例如 `pangolin.snssdk.com` 被拦截，`tp-pay.snssdk.com` 直连。
 2. 接着匹配[奈飞和 Fast.com](shadowrocket/netflix/netflix.list)、公共广告、局域网、指定国内 AI、专属服务。公共广告保留 Instagram Graph API 例外，`exclude-ads` 只跳过公共广告，后续规则继续生效。Google 的三个中国域名后缀先于 `.cn` 匹配。
-3. Apple、Microsoft、Steam 国区和国内游戏默认直连。随后匹配国内后缀、[直连域名集](shadowrocket/domains/direct.txt)和[代理域名集](shadowrocket/domains/proxy.txt)。其余请求按内置 `GEOIP,CN` 判断是否直连，最后交给「国外网站」。Clash 只对缺少域名的请求判断国内 IP。
+3. Apple、Microsoft、Steam 国区和国内游戏默认直连。随后按顺序匹配[国内域名](shadowrocket/domains/direct.txt)和[国外域名](shadowrocket/domains/proxy.txt)。如果两边都收录同一域名，国内域名优先。国内后缀由共享域名集提供。
+4. **只有请求不带域名时才查[国内 IPv4 和 IPv6 网段](shadowrocket/rules/cn-ip.list)**。网段使用 `no-resolve`，未命中的域名即使能解析到国内 IP 也走代理。未匹配的 IP 同样走代理。小火箭由「国外网站」兜底，Clash 由「漏网之鱼」兜底，两端默认都走代理。
+
+从旧版升级时，先备份自定义内容，再点「更新配置」和「使用配置」。旧版主配置中的 `GEOIP,CN,DIRECT` 无法通过仅刷新规则集移除。如果国内服务未被收录，可以在共享清单的 `direct` 中补充。
 
 ## 验证分流
 
@@ -114,17 +117,18 @@ https://raw.githubusercontent.com/whtpao/proxy-config/main/shadowrocket/shadowro
 
 ### 仓库每天同步
 
-[GitHub Actions 工作流](.github/workflows/netflix.yml) 计划每天**北京时间 09:30**（UTC 01:30）启动，检查以下 26 份上游规则，同时从 `clash/custom.yaml` 生成两端自定义规则。实际启动时间可能因排队稍有延迟。
+[GitHub Actions 工作流](.github/workflows/netflix.yml) 计划每天**北京时间 09:30**（UTC 01:30）启动，检查 23 份 MetaCubeX 规则和小火箭的奈飞补充数据，同时从 `clash/custom.yaml` 生成两端自定义规则。实际启动时间可能因排队稍有延迟。
 
 | 规则 | 数量 | 上游 |
 | --- | ---: | --- |
 | [Clash 域名和 IP 规则](clash/mrs/) | 23 | [MetaCubeX](https://github.com/MetaCubeX/meta-rules-dat/tree/meta/geo) 的 GeoSite 和 GeoIP 数据 |
-| [小火箭直连和代理域名集](shadowrocket/domains/) | 2 | [Loyalsoldier/surge-rules](https://github.com/Loyalsoldier/surge-rules/tree/release) 的 `direct.txt` 和 `proxy.txt` |
+| [小火箭直连和代理域名集](shadowrocket/domains/) | 2 | 从同次合并后的 `geosite/cn.mrs` 和 `geosite/geolocation-!cn.mrs` 转换。精确域名保持原样，`+.example.org` 转为 `.example.org`，覆盖主域名和各级子域名 |
+| [小火箭服务、广告、局域网和国内网段](shadowrocket/rules/) | 14 | 来自本批 MRS 和 Clash 方案的内置服务快照。国内 IP 使用 `geoip/cn.mrs`，局域网使用 `geosite/private.mrs` 和 `geoip/private.mrs` |
 | [小火箭奈飞规则](shadowrocket/netflix/netflix.list) | 1 | [同步脚本](shadowrocket/netflix/sync.py) 合并 MetaCubeX 的 Netflix 域名、IPv4、IPv6 网段和补充域名 |
 
 全部校验通过且内容有变化时，[同步程序](.github/scripts/sync_rules.py) 才会统一提交。下载或校验失败时，仓库保留上一版。可在 [Actions 运行记录](https://github.com/whtpao/proxy-config/actions/workflows/netflix.yml) 查看结果或手动运行工作流。
 
-[小火箭生成器](.github/scripts/shadowrocket.py) 将自定义规则写入[模板](shadowrocket/template.conf)，从本次同步的 MRS 和 Clash 规则方案生成 12 份配套规则集。修改自定义清单时也会运行这一步，独立的两个通用域名集和奈飞公共规则仍按日更新。自定义奈飞域名和网段填在 `netflix` 和 `netflix-ip`。请勿直接修改生成文件。同步不会修改客户端节点或设备内置的 GeoIP 数据库。
+每次修改自定义清单或定时同步，[小火箭生成器](.github/scripts/shadowrocket.py) 都会根据[模板](shadowrocket/template.conf)重建主配置和共享规则集。[发布检查](.github/scripts/test_shared_sets.py) 会把两端的域名匹配范围、局域网和国内网段逐条比对。自定义奈飞域名和网段填在 `netflix` 和 `netflix-ip`。小火箭原有的奈飞专属补充域名和节点选择保持不变。请勿直接修改生成文件。
 
 ### 客户端何时生效
 
@@ -139,4 +143,4 @@ https://raw.githubusercontent.com/whtpao/proxy-config/main/shadowrocket/shadowro
 
 ## 数据来源与许可
 
-上表中的第三方规则数据保留各自的上游许可，见 [MetaCubeX 许可](https://github.com/MetaCubeX/meta-rules-dat/blob/master/LICENSE)、[Loyalsoldier 许可](https://github.com/Loyalsoldier/surge-rules/blob/master/LICENSE) 和 [GPL-3.0 文本](third-party/GPL-3.0.txt)。本仓库其余内容见 [LICENSE](LICENSE)。
+第三方规则数据保留各自的上游许可，见 [MetaCubeX 许可](https://github.com/MetaCubeX/meta-rules-dat/blob/master/LICENSE)。历史版本的通用域名集见 [Loyalsoldier 许可](https://github.com/Loyalsoldier/surge-rules/blob/master/LICENSE) 和 [GPL-3.0 文本](third-party/GPL-3.0.txt)。本仓库其余内容见 [LICENSE](LICENSE)。

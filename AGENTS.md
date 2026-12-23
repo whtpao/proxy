@@ -4,7 +4,7 @@
 
 - 先读根目录和相关子目录的 README，核对目标分支的最新配置。用户只要求核对时，报告当前命中、证据和建议，不发布变更。
 - 本仓库公开。节点、住宅 IP、订阅链接、账号、密钥、含凭据的本地脚本和原始连接日志一律留在本机。测试用模拟节点，提交前检查差异。
-- Clash 和 Shadowrocket 的自定义域名和网段统一维护在 `clash/custom.yaml`。保留原有条目，避免重复键。不要手改 `clash/priority/`、`clash/mrs/`、`shadowrocket/shadowrocket.conf` 和 `shadowrocket/rules/` 的生成文件。小火箭模板在 `shadowrocket/template.conf`。
+- Clash 和 Shadowrocket 的自定义域名和网段统一维护在 `clash/custom.yaml`。保留原有条目，避免重复键。不要手改 `clash/priority/`、`clash/mrs/`、`shadowrocket/shadowrocket.conf`、`shadowrocket/domains/` 和 `shadowrocket/rules/` 的生成文件。小火箭模板在 `shadowrocket/template.conf`。
 
 ## 域名规则默认使用 `+.`，先核对再修改
 
@@ -25,6 +25,7 @@
 ## 分流与发布
 
 - 自定义优先清单先于公共规则和本地快照。自定义分类之间按规则顺序首次命中，不按域名长度决定。具体顺序见 `clash/README.md`。
+- 两端的通用域名、国内网段及局域网规则从同批合并后的 MRS 生成。国内域名先于国外域名，只有没有域名的请求才判断国内 IP，其他未匹配流量交给代理。发布前运行 `python3 .github/scripts/test_shared_sets.py` 核实一致性。
 - 默认国内应用直连，海外服务走对应代理组，保留 Apple、微软默认直连及漏网之鱼兜底。不能仅凭国内可访问、使用 .cn 或解析到国内 IP 就判定直连。已识别的代理服务在节点不可用时不得自动回退直连。
 - Mac 和 iPhone 精简版保持相同的分流意图，保留链式代理、前置节点切换和节点顺序。机场默认只提供节点。现有分类增删条目无需改本地 JS。修改策略组或匹配顺序时，同步核对两端和公开方案，并更新相关使用说明。
 - 发布前校验 YAML 和生成结果。用目标主机、主域名、多级子域名、应保留的例外和不应受影响的同级域名验证。区分模拟测试与真机结果。优先清单首次加载失败且无缓存时，自定义覆盖可能失效。
