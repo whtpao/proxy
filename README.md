@@ -130,6 +130,14 @@ https://raw.githubusercontent.com/whtpao/proxy-config/main/shadowrocket/shadowro
 
 每次修改自定义清单或定时同步，[小火箭生成器](.github/scripts/shadowrocket.py) 都会根据[模板](shadowrocket/template.conf)重建主配置和共享规则集。[发布检查](.github/scripts/test_shared_sets.py) 会把两端的域名匹配范围、局域网和国内网段逐条比对。自定义奈飞域名和网段填在 `netflix` 和 `netflix-ip`。小火箭原有的奈飞专属补充域名和节点选择保持不变。请勿直接修改生成文件。
 
+### 上游安全检查与发布权限
+
+合并自定义规则前，[安全检查](.github/scripts/rule_guard.py) 解码每份上游 MRS，核对 GitHub、AI、Google 等服务的代表域名，保留 GitHub 与 Microsoft 等已知重叠。新增单标签域名规则、局域网直连范围扩大、异常大网段或某个 IP 版本的公网地址总数增长到上次的两倍以上时，工作流会停止发布。小火箭独立的奈飞清单也会经过检查。抽查的域名不能覆盖全部网站。
+
+下载、生成和测试任务只有仓库读取权限。测试通过后，[独立发布任务](.github/workflows/publish.yml) 核对生成时的提交、文件清单和配置中的远程规则地址，只允许更新仓库已跟踪的对应生成文件。仅发布任务有写权限，且只有文件变化时才提交。请勿运行陌生评论中的修复命令，或导入来源不明的脚本和配置。
+
+**同步失败时**，先在 [Actions](https://github.com/whtpao/proxy-config/actions) 查看失败步骤。若提示 `main` 已更新，重新运行整个工作流。若提示域名或网段异常，核对上游变更和影响范围。上游修复后可等下次同步或手动重跑。确认为正常的分类调整时，再同步更新检查和测试。失败期间已发布的规则继续可用。
+
 ### 客户端何时生效
 
 仓库更新后，设备会在各自下次刷新成功时使用新规则。

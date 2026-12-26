@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/workflows/publish.yml'
+      - '.github/scripts/publish.py'
+      - '.github/scripts/test_publish.py'
       - 'clash/settings.json'
       - 'clash/template.js'
       - 'clash/override.js'
@@ -15,7 +18,7 @@ on:
       - '.github/workflows/clash.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 # Serialize writes with the daily data sync. Always build the current branch tip.
 concurrency:
@@ -25,27 +28,40 @@ concurrency:
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
+    outputs:
+      base: ${{ steps.source.outputs.commit }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        id: source
         with:
           ref: main
+          persist-credentials: false
       - name: Validate settings and generate the standalone script
         run: python3 .github/scripts/build_clash.py
       - name: Test the generated script with sample profiles
         run: node .github/scripts/test_clash.cjs
       - name: Generate the Project Clash rule scheme without subscription data
         run: node .github/scripts/build_scheme.cjs
-      - name: Publish changed Clash files
-        run: |
-          git add -- clash/override.js clash/rule-scheme.yaml
-          if git diff --cached --quiet; then
-            echo "The published Clash files are up to date."
-            exit 0
-          fi
-          git diff --cached --check
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Rebuild Clash override and rule scheme' -- clash/override.js clash/rule-scheme.yaml
-          git push origin HEAD:main
+      - name: Test publication boundaries
+        run: python3 .github/scripts/test_publish.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: clash
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+          path: |
+            clash/override.js
+            clash/rule-scheme.yaml
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      kind: clash
+      base: ${{ needs.build.outputs.base }}

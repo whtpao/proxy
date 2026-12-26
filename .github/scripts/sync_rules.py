@@ -7,6 +7,7 @@ import zstandard
 
 import shadowrocket
 from custom_rules import TARGETS, merge, priority_files, read_custom
+from rule_guard import check_netflix, check_upstream
 
 ROOT = Path(__file__).resolve().parents[2]
 META = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo"
@@ -14,7 +15,8 @@ META = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo"
 
 def fetch(url):
     return subprocess.check_output([
-        "curl", "--fail", "--silent", "--show-error", "--location", "--proto", "=https",
+        "curl", "--fail", "--silent", "--show-error", "--location", "--max-redirs", "0",
+        "--proto", "=https",
         "--retry", "3", "--max-time", "45", "--max-filesize", "16777216", url,
     ])
 
@@ -43,9 +45,12 @@ def sync(skip_netflix=False):
         path = path_for(category)
         data = fetch(f"{META}/{target}.mrs")
         size = mrs_count(data, kind)
-        previous = mrs_count(path.read_bytes(), kind) if path.exists() else size
+        old = path.read_bytes()
+        previous = mrs_count(old, kind)
         if not size or not previous / 2 <= size <= previous * 2:
             raise ValueError(f"Review rule count for {path.name}: {previous} -> {size}")
+        check_upstream(category, shadowrocket.decode(data, category),
+                       shadowrocket.decode(old, category))
         data = merge(data, category, custom)
         size = mrs_count(data, kind)
         if not size:
@@ -62,8 +67,10 @@ def sync(skip_netflix=False):
         print(f"shadowrocket/{name}: {len(data.splitlines())} lines", flush=True)
 
     if not skip_netflix:
-        # Keep the existing Netflix-specific domain and network checks.
-        subprocess.run([sys.executable, str(ROOT / "shadowrocket/netflix/sync.py")], check=True)
+        netflix = ROOT / "shadowrocket/netflix/netflix.list"
+        data = subprocess.check_output([sys.executable, str(netflix.with_name("sync.py")), "--stdout"])
+        check_netflix(data, netflix.read_bytes())
+        pending[netflix] = data
     for path, data in pending.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists() or path.read_bytes() != data:

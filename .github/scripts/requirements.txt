@@ -1,0 +1,3 @@
+# Ubuntu 24.04, CPython 3.12, x86-64 manylinux wheels.
+PyYAML==6.0.2 --hash=sha256:80bab7bfc629882493af4aa31a4cfa43a4c57c83813253626916b8c7ada83476
+zstandard==0.23.0 --hash=sha256:72c68dda124a1a138340fb62fa21b9bf4848437d9ca60bd35db36f2d3345f373

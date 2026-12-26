@@ -2,7 +2,8 @@
 import ipaddress
 from pathlib import Path
 import re
-from urllib.request import urlopen
+import sys
+from urllib.request import build_opener, HTTPRedirectHandler
 
 BASE = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo"
 TARGET = Path(__file__).with_name("netflix.list")
@@ -14,9 +15,14 @@ EXTRA = (
 )
 
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        raise ValueError("Unexpected redirect for Netflix rules")
+
+
 def fetch(category):
     url = f"{BASE}/{category}/netflix.list"
-    with urlopen(url, timeout=30) as response:
+    with build_opener(NoRedirect).open(url, timeout=30) as response:
         data = response.read(524289)
     if not data or len(data) > 524288:
         raise ValueError(f"Unexpected {category} download size")
@@ -51,21 +57,26 @@ def build(domains, addresses):
     return list(rules)
 
 
-def sync():
+def render():
     new = build(fetch("geosite"), fetch("geoip"))
     old = [s for s in TARGET.read_text(encoding="utf-8").splitlines() if s and not s.startswith("#")]
     if set(new) == set(old):
-        print("Netflix rules are up to date.")
-        return
+        return TARGET.read_bytes()
     for kind in ("DOMAIN", "IP-CIDR"):
         count = sum(s.startswith(kind) for s in old)
         updated = sum(s.startswith(kind) for s in new)
         if not count / 2 <= updated <= count * 2:
             raise ValueError(f"Review unexpected {kind} count change: {count} -> {updated}")
     header = "# Netflix / Fast.com\n# https://github.com/MetaCubeX/meta-rules-dat/tree/meta/geo\n"
-    TARGET.write_text(header + "\n".join(new) + "\n", encoding="utf-8")
-    print(f"Updated {len(new)} Netflix rules.")
+    return (header + "\n".join(new) + "\n").encode("utf-8")
 
 
 if __name__ == "__main__":
-    sync()
+    result = render()
+    if sys.argv[1:] == ["--stdout"]:
+        sys.stdout.buffer.write(result)
+    elif result != TARGET.read_bytes():
+        TARGET.write_bytes(result)
+        print("Updated Netflix rules.")
+    else:
+        print("Netflix rules are up to date.")

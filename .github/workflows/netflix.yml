@@ -7,6 +7,9 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/workflows/publish.yml'
+      - '.github/scripts/publish.py'
+      - '.github/scripts/test_publish.py'
       - '.github/workflows/netflix.yml'
       - 'shadowrocket/netflix/sync.py'
       - 'shadowrocket/template.conf'
@@ -16,10 +19,13 @@ on:
       - '.github/scripts/sync_rules.py'
       - '.github/scripts/custom_rules.py'
       - '.github/scripts/test_custom.py'
+      - '.github/scripts/rule_guard.py'
+      - '.github/scripts/test_rule_guard.py'
+      - '.github/scripts/requirements.txt'
       - 'clash/custom.yaml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: sync-proxy-rules
@@ -28,18 +34,22 @@ concurrency:
 jobs:
   sync:
     if: github.ref == 'refs/heads/main'
+    outputs:
+      base: ${{ steps.source.outputs.commit }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        id: source
         with:
           ref: main
+          persist-credentials: false
           fetch-depth: 2
       - name: Install rule compiler and YAML reader
         run: |
-          python3 -m venv "$RUNNER_TEMP/rules-venv"
+          /usr/bin/python3.12 -m venv "$RUNNER_TEMP/rules-venv"
           echo "$RUNNER_TEMP/rules-venv/bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/rules-venv/bin/python3" -m pip install --only-binary=:all: PyYAML==6.0.2 zstandard==0.23.0
+          "$RUNNER_TEMP/rules-venv/bin/python3" -m pip install --only-binary=:all: --require-hashes -r .github/scripts/requirements.txt
           curl --proto '=https' -fsSL --retry 3 --max-time 90 \
             https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-amd64-v1.19.35.gz \
             -o "$RUNNER_TEMP/mihomo.gz"
@@ -50,6 +60,7 @@ jobs:
         env:
           MIHOMO: ${{ runner.temp }}/mihomo
         run: |
+          python3 .github/scripts/test_rule_guard.py
           python3 .github/scripts/test_custom.py
           python3 .github/scripts/test_shadowrocket.py
           # Domain and IP rules for both clients are regenerated on every run.
@@ -59,17 +70,30 @@ jobs:
             python3 .github/scripts/sync_rules.py
           fi
           python3 .github/scripts/test_shared_sets.py
-      - name: Publish changed rules together
-        run: |
-          git add -- clash/priority/*.txt clash/mrs/geosite/*.mrs clash/mrs/geoip/*.mrs \
-            shadowrocket/shadowrocket.conf shadowrocket/rules/*.list \
-            shadowrocket/domains/{direct,proxy}.txt shadowrocket/netflix/netflix.list
-          if git diff --cached --quiet; then
-            echo "No changes to publish."
-            exit 0
-          fi
-          git diff --cached --check
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Refresh Clash and Shadowrocket rule sets'
-          git push origin HEAD:main
+      - name: Test publication boundaries
+        run: python3 .github/scripts/test_publish.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rules
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+          path: |
+            clash/priority/*.txt
+            clash/mrs/geosite/*.mrs
+            clash/mrs/geoip/*.mrs
+            shadowrocket/shadowrocket.conf
+            shadowrocket/rules/*.list
+            shadowrocket/domains/direct.txt
+            shadowrocket/domains/proxy.txt
+            shadowrocket/netflix/netflix.list
+
+  publish:
+    needs: sync
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      kind: rules
+      base: ${{ needs.sync.outputs.base }}
